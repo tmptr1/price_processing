@@ -393,9 +393,11 @@ class CatalogUpdate(QThread):
 
 
                 # sess.execute(update(TotalPrice_2).where(TotalPrice_2.currency_s != None).values(_05price_plus=None))
-                sess.execute(update(TotalPrice_2).where(and_(TotalPrice_2._04count > 0,
-                                                             TotalPrice_2.markup_holidays > TotalPrice_2._05price * TotalPrice_2._04count)).
-                             values(_05price_plus=TotalPrice_2.markup_holidays / TotalPrice_2._04count))
+                conditions = [(and_(TotalPrice_2._04count > 0,
+                                    TotalPrice_2.markup_holidays > TotalPrice_2._05price * TotalPrice_2._04count),
+                               TotalPrice_2.markup_holidays / TotalPrice_2._04count)]
+                sess.execute(update(TotalPrice_2).where(TotalPrice_2.currency_s != None).
+                        values(_05price_plus=case(*conditions, else_=TotalPrice_2._05price)))
 
                 # sess.execute(update(TotalPrice_2).where(TotalPrice_2._05price_plus == None).values(_05price_plus=TotalPrice_2._05price))
                 # для пересчёта прайсов, где указана валюта
