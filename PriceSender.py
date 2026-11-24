@@ -103,10 +103,17 @@ class Sender(QThread):
                 price_name_list = []
                 with session() as sess:
                     therad_conditions = [func.upper(BuyersForm.included)=='ДА']
+                    main_prices = select(BuyersForm.main_price).where(BuyersForm.main_price.isnot(None))
+                    # if self.therad_id == 0:
+                    #     therad_conditions.append(or_(BuyersForm.main_price.isnot(None), BuyersForm.price_site.isnot(None), BuyersForm.file_name.in_(main_prices)))
+                    # elif self.therad_id == 1:
+                    #     therad_conditions.append(and_(BuyersForm.main_price.is_(None), BuyersForm.price_site.is_(None), BuyersForm.file_name.notin_(main_prices)))
+
+                    # половина прайсов начинается на A + выносить в отдельный поток прайсы с загрузкой на сайт
                     if self.therad_id == 0:
-                        therad_conditions.append(or_(BuyersForm.main_price.isnot(None), BuyersForm.price_site.isnot(None)))
+                        therad_conditions.append(or_(BuyersForm.buyer_price_code.like('A%'), BuyersForm.price_site.isnot(None)))
                     elif self.therad_id == 1:
-                        therad_conditions.append(and_(BuyersForm.main_price.is_(None), BuyersForm.price_site.is_(None)))
+                        therad_conditions.append(and_(BuyersForm.buyer_price_code.not_like('A%'), BuyersForm.price_site.is_(None)))
 
                     prices = sess.execute(select(BuyersForm).where(and_(*therad_conditions)).order_by(BuyersForm.period)).scalars().all()
                     for p in prices:
@@ -127,7 +134,6 @@ class Sender(QThread):
                                         break
                                 except:
                                     pass
-
                 # Для тестов:
                 # price_name_list = []
                 # if self.therad_id == 0:
