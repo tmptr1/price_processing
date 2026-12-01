@@ -1485,9 +1485,10 @@ class MainWorker(QThread):
     def update_price_compare_catalog(self, sess, price_code):
         # cur_time_pc = datetime.datetime.now()
         # обновление
-        self.added_rows_1 = sess.execute(update(PriceCompareCatalog).where(PriceCompareCatalog._15code_optt == self.TmpPrice_1._15code_optt
-                                              ).values(suppliers_count=PriceCompareCatalog.suppliers_count + 1,
-                                                       price=0)).rowcount  # price=0
+        # self.added_rows_1 = sess.execute(update(PriceCompareCatalog).where(PriceCompareCatalog._15code_optt == self.TmpPrice_1._15code_optt
+        #                                       ).values(suppliers_count=PriceCompareCatalog.suppliers_count + 1,
+        #                                                price=0)).rowcount  # price=0
+
                                                      # updated_at = datetime.datetime.now()
                                                        # old_price=func.least(PriceCompareCatalog.old_price,
                                                        #                      self.TmpPrice_1._05price))).rowcount
@@ -1501,7 +1502,14 @@ class MainWorker(QThread):
                                                             PriceCompareCatalog._15code_optt == TotalPrice_1._15code_optt)
                                                        ).values(suppliers_count=PriceCompareCatalog.suppliers_count - 1,
                                                                 price=0))
-        sess.query(PriceCompareCatalog).where(PriceCompareCatalog.suppliers_count <= 0).delete()
+        sess.query(PriceCompareCatalog).where(PriceCompareCatalog.suppliers_count < 0).delete()  # <= 0
+
+        price_codes_for_price_compare = select(SupplierPriceSettings.price_code).where(func.upper(SupplierPriceSettings.for_price_compare) == 'ДА')
+        cnt_price = select(TotalPrice_1._15code_optt, func.count(TotalPrice_1.id).label('cnt')
+                           ).where(and_(TotalPrice_1._15code_optt==self.TmpPrice_1._15code_optt,
+                                        TotalPrice_1._07supplier_code.in_(price_codes_for_price_compare))).group_by(TotalPrice_1._15code_optt)
+        self.added_rows_1 = sess.execute(update(PriceCompareCatalog).where(PriceCompareCatalog._15code_optt == cnt_price.c._15code_optt
+                                              ).values(suppliers_count=cnt_price.c.cnt, price=0)).rowcount
 
         new_rows = select(self.TmpPrice_1._15code_optt, self.TmpPrice_1._07supplier_code, self.TmpPrice_1.price_s,
                           self.TmpPrice_1._05price, literal_column(f"now()")).where(
