@@ -101,6 +101,8 @@ class MailParserClass(QThread):
 
                         # обновление времени при наутуплении следующего дня
                         self.log.add(LOG_ID, f"{'=' * 35}\nОбновление времени\n{'=' * 35}")
+                mail.logout()
+
             except (OperationalError, UnboundExecutionError) as db_ex:
                 self.log.add(LOG_ID, f"Повторное подключение к БД ...",  f"<span style='color:{colors.orange_log_color};"
                                                                          f"font-weight:bold;'>Повторное подключение к БД ...</span>  ")
@@ -110,6 +112,10 @@ class MailParserClass(QThread):
                 except:
                     pass
             except Exception as ex:
+                try:
+                    mail.logout()
+                except:
+                    pass
                 ex_text = traceback.format_exc()
                 self.log.error(LOG_ID, "ERROR", ex_text)
                 time.sleep(60)
@@ -527,15 +533,12 @@ class MailParserClass(QThread):
                 # table_name = 'orders'
                 table_class = Orders
                 cols = {"order_time": ["Заказ"], "client": ["Клиент"], "auto": ["Автомат"], "manually": ["В ручную"],
-                        "for_sort": ["Для сортировки"], "key_1_ord": ["Ключ1 в заказ"],
-                        "article_ord": ["Артикул в заказ"],
-                        "brand_ord": ["Производитель в заказ"], "count_ord": ["Заказ шт"],
-                        "price_ord": ["Цена в заказ"],
-                        "code_1c": ["В 1С Код наш"], "article_1c": ["В 1С Артикул наш"], "article": ["Тех. Артикул"],
-                        "brand": ["Тех. Производитель"], "count": ["Тех. Кол-во"], "price": ["Тех. Цена"],
-                        "name": ["Тех. Наименование"], "code_optt": ["Код ТутОптТорг"],
-                        "our_brand": ["Наш производитель"],
-                        "code_09": ["09Код"], }
+                        "for_sort": ["Для сортировки"], "check_markup": ["Проверка наценки"], "who_has_it": ["У кого есть"],
+                        "key_1_ord": ["Ключ1 в заказ"], "article_ord": ["Артикул в заказ"], "brand_ord": ["Производитель в заказ"],
+                        "count_ord": ["Заказ шт"], "price_ord": ["Цена в заказ"], "code_1c": ["В 1С Код наш"],
+                        "article_1c": ["В 1С Артикул наш"], "article": ["Тех. Артикул"], "brand": ["Тех. Производитель"],
+                        "count": ["Тех. Кол-во"], "price": ["Тех. Цена"], "name": ["Тех. Наименование"],
+                        "code_optt": ["Код ТутОптТорг"], "our_brand": ["Наш производитель"], "code_09": ["09Код"], }
 
                 for sheet_name in sheet_names:
                     # self.log.add(LOG_ID, sheet_name)

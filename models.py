@@ -1797,6 +1797,10 @@ class Orders(Base):
     manually: Mapped[str_x(20)]
     # Для сортировки
     for_sort: Mapped[str_x(20)]
+    # Проверка наценки
+    check_markup: Mapped[str_x(50)]
+    # У кого есть
+    who_has_it: Mapped[str_x(256)]
     # Ключ1 в заказ
     key_1_ord: Mapped[str_x(256)]
     # Артикул в заказ
