@@ -135,88 +135,88 @@ class MailParserClass(QThread):
             self.SetButtonEnabledSignal.emit(True)
 
     def get_mail(self, id, mail):
+        # try:
+        _, res = mail.uid('fetch', id, "(RFC822)")
+        raw_email = res[0][1]
         try:
-            _, res = mail.uid('fetch', id, "(RFC822)")
-            raw_email = res[0][1]
-            try:
-                msg = email.message_from_string(raw_email.decode("utf-8"))
-            except:
-                msg = email.message_from_bytes(raw_email)
-            # print(msg.__dict__)
-            sender = None
-            try:
-                msg_from = msg['From'].split(' ')
-                # print(msg_from)
-                if len(msg_from) > 1:
-                    sender = msg_from[-1][1:-1]
-                else:
-                    sender = msg['From']
-                # if len(sender) > 1 and sender[0] == '<':
-                #     sender = sender[1:]
-                if len(sender) > 1 and sender[-1] == '>':
-                    sender = sender[:-1]
-                    sender = sender.split('<')[-1]
-                # print(sender)
-            except:
-                pass
-
-            if sender:
-                pass
-            elif msg['X-Envelope-From']:
-                sender = msg['X-Envelope-From']
+            msg = email.message_from_string(raw_email.decode("utf-8"))
+        except:
+            msg = email.message_from_bytes(raw_email)
+        # print(msg.__dict__)
+        sender = None
+        try:
+            msg_from = msg['From'].split(' ')
+            # print(msg_from)
+            if len(msg_from) > 1:
+                sender = msg_from[-1][1:-1]
             else:
-                sender = msg['Return-path']
+                sender = msg['From']
+            # if len(sender) > 1 and sender[0] == '<':
+            #     sender = sender[1:]
+            if len(sender) > 1 and sender[-1] == '>':
+                sender = sender[:-1]
+                sender = sender.split('<')[-1]
+            # print(sender)
+        except:
+            pass
 
-            # удаление папки для временных файлов из архивов
-            tmp_dir = r"tmp"
-            if os.path.exists(tmp_dir):
-                shutil.rmtree(tmp_dir)
+        if sender:
+            pass
+        elif msg['X-Envelope-From']:
+            sender = msg['X-Envelope-From']
+        else:
+            sender = msg['Return-path']
 
-            # удаление старых архивов
-            tmp_archive_dir = r'Archives'
-            for f in os.listdir(tmp_archive_dir):
-                os.remove(f"{tmp_archive_dir}/{f}")
+        # удаление папки для временных файлов из архивов
+        tmp_dir = r"tmp"
+        if os.path.exists(tmp_dir):
+            shutil.rmtree(tmp_dir)
 
-            # logger.info(f"Sender: {sender}")
-            self.log.add(LOG_ID, f"Sender: {sender}")
-            try:
-                header = decode_header(msg['Subject'])[0][0].decode()
-            except:
-                header = decode_header(msg['Subject'])[0][0]
-            # logger.info(f"Header: {header}")
-            self.log.add(LOG_ID, f"Header: {header}")
+        # удаление старых архивов
+        tmp_archive_dir = r'Archives'
+        for f in os.listdir(tmp_archive_dir):
+            os.remove(f"{tmp_archive_dir}/{f}")
 
-            rcv = msg.get('Received')
-            received_time = rcv.split(',')[-1].strip().replace(':', '-').split()[:-1]
-            received_time = ' '.join(received_time)
-            # logger.info(f"Date: {received_time}")
-            self.log.add(LOG_ID, f"Date: {received_time}")
-            received_time = datetime.datetime.strptime(str(received_time), "%d %b %Y %H-%M-%S")
+        # logger.info(f"Sender: {sender}")
+        self.log.add(LOG_ID, f"Sender: {sender}")
+        try:
+            header = decode_header(msg['Subject'])[0][0].decode()
+        except:
+            header = decode_header(msg['Subject'])[0][0]
+        # logger.info(f"Header: {header}")
+        self.log.add(LOG_ID, f"Header: {header}")
 
-            with session() as sess:
-                req = select(FileSettings.file_name, FileSettings.file_name_cond, FileSettings.price_code, FileSettings.mail_type
-                             ).where(
-                    and_(func.lower(FileSettings.email) == str.lower(sender), func.upper(FileSettings.save) == "ДА"))
-                db_data = sess.execute(req).all()
+        rcv = msg.get('Received')
+        received_time = rcv.split(',')[-1].strip().replace(':', '-').split()[:-1]
+        received_time = ' '.join(received_time)
+        # logger.info(f"Date: {received_time}")
+        self.log.add(LOG_ID, f"Date: {received_time}")
+        received_time = datetime.datetime.strptime(str(received_time), "%d %b %Y %H-%M-%S")
 
-                if not db_data:
-                    # logger.info('Не подходит')
-                    # logger.info('=' * 20)
-                    self.log.add(LOG_ID, f"Не подходит\n{'*'*35}", f"<span style='color:{colors.orange_log_color};'>Не подходит</span><br>"
-                                                                   f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}]{'*'*35}")
-                    sess.query(MailReportUnloaded).where(and_(MailReportUnloaded.sender == sender,
-                                                              MailReportUnloaded.file_name == '')).delete()
-                    sess.add(MailReportUnloaded(sender=sender, file_name='', date=received_time))
-                    sess.commit()
-                    return
+        with session() as sess:
+            req = select(FileSettings.file_name, FileSettings.file_name_cond, FileSettings.price_code, FileSettings.mail_type
+                         ).where(
+                and_(func.lower(FileSettings.email) == str.lower(sender), func.upper(FileSettings.save) == "ДА"))
+            db_data = sess.execute(req).all()
 
-                self.load_content(msg, tmp_archive_dir, tmp_dir, db_data, sender, received_time)
+            if not db_data:
+                # logger.info('Не подходит')
+                # logger.info('=' * 20)
+                self.log.add(LOG_ID, f"Не подходит\n{'*'*35}", f"<span style='color:{colors.orange_log_color};'>Не подходит</span><br>"
+                                                               f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}]{'*'*35}")
+                sess.query(MailReportUnloaded).where(and_(MailReportUnloaded.sender == sender,
+                                                          MailReportUnloaded.file_name == '')).delete()
+                sess.add(MailReportUnloaded(sender=sender, file_name='', date=received_time))
+                sess.commit()
+                return
 
-            self.log.add(LOG_ID, "*" * 35)
-        except Exception as ex:
-            ex_text = traceback.format_exc()
-            self.log.error(LOG_ID, "get_mail Error", ex_text)
-            time.sleep(20)
+            self.load_content(msg, tmp_archive_dir, tmp_dir, db_data, sender, received_time)
+
+        self.log.add(LOG_ID, "*" * 35)
+        # except Exception as ex:
+        #     ex_text = traceback.format_exc()
+        #     self.log.error(LOG_ID, "get_mail Error", ex_text)
+        #     time.sleep(20)
 
     def load_content(self, message, tmp_archive_dir, tmp_dir, db_data, sender, received_time):
         '''Скачивает необходимые файлы, в случае с архивами, скачивает полный архив в папку Archives, далее распаковывает
