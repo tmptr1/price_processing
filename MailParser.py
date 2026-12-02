@@ -77,7 +77,7 @@ class MailParserClass(QThread):
                         time.sleep(wait_sec)
                         continue
 
-                    for i in letters_id:
+                    for id_, i in enumerate(letters_id):
                         if self.isPause:
                             self.log.add(LOG_ID, "Пауза", f"<span style='color:{colors.orange_log_color};'>Пауза</span>  ")
                             self.SetButtonEnabledSignal.emit(True)
@@ -88,6 +88,8 @@ class MailParserClass(QThread):
                             self.log.add(LOG_ID, f"{i}")
                             self.get_mail(i, mail)  # получение необходимых файлов из письма
                             # time.sleep(2)
+                        if id_ == 15:
+                            mail.noop()
 
                     if self.now_time < (datetime.datetime.now()).strftime("%d-%b-%Y"):
                         self.now_time = (datetime.datetime.now()).strftime("%d-%b-%Y")
