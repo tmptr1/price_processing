@@ -192,10 +192,10 @@ class Ui_MainWindow(object):
         self.tabWidget.addTab(self.tab_2, "")
         self.tab = QWidget()
         self.tab.setObjectName(u"tab")
-        self.gridLayout_12 = QGridLayout(self.tab)
-        self.gridLayout_12.setObjectName(u"gridLayout_12")
-        self.verticalLayout_15 = QVBoxLayout()
-        self.verticalLayout_15.setObjectName(u"verticalLayout_15")
+        self.gridLayout_2 = QGridLayout(self.tab)
+        self.gridLayout_2.setObjectName(u"gridLayout_2")
+        self.verticalLayout_19 = QVBoxLayout()
+        self.verticalLayout_19.setObjectName(u"verticalLayout_19")
         self.horizontalLayout_2 = QHBoxLayout()
         self.horizontalLayout_2.setObjectName(u"horizontalLayout_2")
         self.StartButton_1 = QPushButton(self.tab)
@@ -246,11 +246,11 @@ class Ui_MainWindow(object):
         self.horizontalLayout_2.addWidget(self.ToFilesDirButton_1)
 
 
-        self.verticalLayout_15.addLayout(self.horizontalLayout_2)
+        self.verticalLayout_19.addLayout(self.horizontalLayout_2)
 
         self.verticalSpacer = QSpacerItem(531, 13, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
 
-        self.verticalLayout_15.addItem(self.verticalSpacer)
+        self.verticalLayout_19.addItem(self.verticalSpacer)
 
         self.horizontalLayout_18 = QHBoxLayout()
         self.horizontalLayout_18.setObjectName(u"horizontalLayout_18")
@@ -311,14 +311,16 @@ class Ui_MainWindow(object):
         self.horizontalLayout_18.addItem(self.horizontalSpacer_2)
 
 
-        self.verticalLayout_15.addLayout(self.horizontalLayout_18)
+        self.verticalLayout_19.addLayout(self.horizontalLayout_18)
 
         self.verticalSpacer_2 = QSpacerItem(850, 13, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
 
-        self.verticalLayout_15.addItem(self.verticalSpacer_2)
+        self.verticalLayout_19.addItem(self.verticalSpacer_2)
 
-        self.gridLayout_2 = QGridLayout()
-        self.gridLayout_2.setObjectName(u"gridLayout_2")
+        self.horizontalLayout_38 = QHBoxLayout()
+        self.horizontalLayout_38.setObjectName(u"horizontalLayout_38")
+        self.verticalLayout_15 = QVBoxLayout()
+        self.verticalLayout_15.setObjectName(u"verticalLayout_15")
         self.horizontalLayout_8 = QHBoxLayout()
         self.horizontalLayout_8.setObjectName(u"horizontalLayout_8")
         self.horizontalSpacer_9 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
@@ -332,20 +334,25 @@ class Ui_MainWindow(object):
         self.horizontalLayout_8.addWidget(self.LogButton_1)
 
 
-        self.gridLayout_2.addLayout(self.horizontalLayout_8, 0, 0, 1, 1)
-
-        self.NotMatchedLabel_1 = QLabel(self.tab)
-        self.NotMatchedLabel_1.setObjectName(u"NotMatchedLabel_1")
-        self.NotMatchedLabel_1.setFont(font)
-        self.NotMatchedLabel_1.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        self.gridLayout_2.addWidget(self.NotMatchedLabel_1, 0, 1, 1, 1)
+        self.verticalLayout_15.addLayout(self.horizontalLayout_8)
 
         self.ConsoleTextBrowser_1 = QTextBrowser(self.tab)
         self.ConsoleTextBrowser_1.setObjectName(u"ConsoleTextBrowser_1")
         self.ConsoleTextBrowser_1.setSizeAdjustPolicy(QAbstractScrollArea.SizeAdjustPolicy.AdjustToContents)
 
-        self.gridLayout_2.addWidget(self.ConsoleTextBrowser_1, 1, 0, 1, 1)
+        self.verticalLayout_15.addWidget(self.ConsoleTextBrowser_1)
+
+
+        self.horizontalLayout_38.addLayout(self.verticalLayout_15)
+
+        self.verticalLayout_18 = QVBoxLayout()
+        self.verticalLayout_18.setObjectName(u"verticalLayout_18")
+        self.NotMatchedLabel_1 = QLabel(self.tab)
+        self.NotMatchedLabel_1.setObjectName(u"NotMatchedLabel_1")
+        self.NotMatchedLabel_1.setFont(font)
+        self.NotMatchedLabel_1.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        self.verticalLayout_18.addWidget(self.NotMatchedLabel_1)
 
         self.verticalLayout = QVBoxLayout()
         self.verticalLayout.setObjectName(u"verticalLayout")
@@ -403,7 +410,15 @@ class Ui_MainWindow(object):
         self.verticalLayout.addLayout(self.horizontalLayout_10)
 
 
-        self.gridLayout_2.addLayout(self.verticalLayout, 1, 1, 2, 1)
+        self.verticalLayout_18.addLayout(self.verticalLayout)
+
+
+        self.horizontalLayout_38.addLayout(self.verticalLayout_18)
+
+        self.horizontalLayout_38.setStretch(0, 7)
+        self.horizontalLayout_38.setStretch(1, 3)
+
+        self.verticalLayout_19.addLayout(self.horizontalLayout_38)
 
         self.horizontalLayout_3 = QHBoxLayout()
         self.horizontalLayout_3.setObjectName(u"horizontalLayout_3")
@@ -451,25 +466,40 @@ class Ui_MainWindow(object):
 
         self.horizontalLayout_3.addWidget(self.TotalTimeLabel_1_1)
 
+        self.horizontalSpacer_26 = QSpacerItem(50, 20, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Minimum)
 
-        self.gridLayout_2.addLayout(self.horizontalLayout_3, 2, 0, 2, 1)
+        self.horizontalLayout_3.addItem(self.horizontalSpacer_26)
 
-        self.horizontalSpacer_3 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+        self.progressBar_1_2 = QProgressBar(self.tab)
+        self.progressBar_1_2.setObjectName(u"progressBar_1_2")
+        self.progressBar_1_2.setMaximumSize(QSize(16777215, 14))
+        self.progressBar_1_2.setStyleSheet(u"")
+        self.progressBar_1_2.setValue(0)
+        self.progressBar_1_2.setTextVisible(False)
 
-        self.gridLayout_2.addItem(self.horizontalSpacer_3, 3, 1, 1, 1)
+        self.horizontalLayout_3.addWidget(self.progressBar_1_2)
 
-        self.gridLayout_2.setColumnStretch(0, 7)
-        self.gridLayout_2.setColumnStretch(1, 3)
+        self.ProgressLabel_1_2 = QLabel(self.tab)
+        self.ProgressLabel_1_2.setObjectName(u"ProgressLabel_1_2")
 
-        self.verticalLayout_15.addLayout(self.gridLayout_2)
+        self.horizontalLayout_3.addWidget(self.ProgressLabel_1_2)
 
-        self.verticalLayout_15.setStretch(0, 3)
-        self.verticalLayout_15.setStretch(1, 1)
-        self.verticalLayout_15.setStretch(2, 10)
-        self.verticalLayout_15.setStretch(3, 1)
-        self.verticalLayout_15.setStretch(4, 35)
+        self.TotalTimeLabel_1_2 = QLabel(self.tab)
+        self.TotalTimeLabel_1_2.setObjectName(u"TotalTimeLabel_1_2")
+        self.TotalTimeLabel_1_2.setFrameShape(QFrame.Shape.NoFrame)
 
-        self.gridLayout_12.addLayout(self.verticalLayout_15, 0, 0, 1, 1)
+        self.horizontalLayout_3.addWidget(self.TotalTimeLabel_1_2)
+
+
+        self.verticalLayout_19.addLayout(self.horizontalLayout_3)
+
+        self.verticalLayout_19.setStretch(0, 3)
+        self.verticalLayout_19.setStretch(1, 1)
+        self.verticalLayout_19.setStretch(2, 10)
+        self.verticalLayout_19.setStretch(3, 1)
+        self.verticalLayout_19.setStretch(4, 35)
+
+        self.gridLayout_2.addLayout(self.verticalLayout_19, 0, 0, 1, 1)
 
         self.tabWidget.addTab(self.tab, "")
         self.tab_4 = QWidget()
@@ -1787,6 +1817,9 @@ class Ui_MainWindow(object):
         self.progressBar_1_1.setFormat(QCoreApplication.translate("MainWindow", u"%p%", None))
         self.ProgressLabel_1_1.setText(QCoreApplication.translate("MainWindow", u"0/0", None))
         self.TotalTimeLabel_1_1.setText(QCoreApplication.translate("MainWindow", u"[0:00:00]", None))
+        self.progressBar_1_2.setFormat(QCoreApplication.translate("MainWindow", u"%p%", None))
+        self.ProgressLabel_1_2.setText(QCoreApplication.translate("MainWindow", u"0/0", None))
+        self.TotalTimeLabel_1_2.setText(QCoreApplication.translate("MainWindow", u"[0:00:00]", None))
         self.tabWidget.setTabText(self.tabWidget.indexOf(self.tab), QCoreApplication.translate("MainWindow", u"\u0421\u0442\u0430\u043d\u0434\u0430\u0440\u0442\u0438\u0437\u0430\u0446\u0438\u044f", None))
         self.StartButton_3.setText(QCoreApplication.translate("MainWindow", u"\u0417\u0430\u043f\u0443\u0441\u043a", None))
         self.PauseCheckBox_3.setText(QCoreApplication.translate("MainWindow", u"\u041f\u0430\u0443\u0437\u0430", None))

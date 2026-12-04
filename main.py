@@ -182,8 +182,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
                                                                                                        self.progressBar_1))
         self.MW2.SetProgressBarValue.connect(lambda cur, total: self.set_value_in_prigress_bar(cur, total, self.ProgressLabel_1_1,
                                                                                                        self.progressBar_1_1))
-        self.MW3.SetProgressBarValue.connect(lambda cur, total: self.set_value_in_prigress_bar(cur, total, self.ProgressLabel_1_1,
-                                                                                                       self.progressBar_1_1))
+        self.MW3.SetProgressBarValue.connect(lambda cur, total: self.set_value_in_prigress_bar(cur, total, self.ProgressLabel_1_2,
+                                                                                                       self.progressBar_1_2))
         self.MW.SetTotalTome.connect(lambda x: self.set_total_time_1(x, 0))
         self.MW2.SetTotalTome.connect(lambda x: self.set_total_time_1(x, 1))
         self.MW3.SetTotalTome.connect(lambda x: self.set_total_time_1(x, 1))

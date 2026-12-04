@@ -257,7 +257,7 @@ class MainWorker(QThread):
                 func.upper(SupplierPriceSettings.calculate) != 'ДА'))).scalar() == 'ДА'
             if self.file_size_type == 2 and for_price_compare:  # без calculate
                 return True
-            if not for_price_compare:
+            if self.file_size_type in (0, 1) and not for_price_compare:
                 return self.check_file_condition_size(file_name)
 
             # if self.file_size_type == 1 and for_price_compare:
