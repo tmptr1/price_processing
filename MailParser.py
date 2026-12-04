@@ -84,9 +84,9 @@ class MailParserClass(QThread):
                             return
 
                         if i not in self.letters_b:
-                            self.letters_b.add(i)
                             self.log.add(LOG_ID, f"{i}")
                             self.get_mail(i, mail)  # получение необходимых файлов из письма
+                            self.letters_b.add(i)
                             # time.sleep(2)
                         if id_ == 15:
                             mail.noop()

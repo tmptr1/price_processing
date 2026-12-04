@@ -278,14 +278,24 @@ class Ui_MainWindow(object):
 
         self.verticalLayout_9.addWidget(self.ThreadLabel_2_1)
 
+        self.ThreadLabel_3_1 = QLabel(self.tab)
+        self.ThreadLabel_3_1.setObjectName(u"ThreadLabel_3_1")
+        self.ThreadLabel_3_1.setStyleSheet(u"background-color: red;\n"
+"border-radius: 9px;\n"
+"color: white;")
+        self.ThreadLabel_3_1.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        self.verticalLayout_9.addWidget(self.ThreadLabel_3_1)
+
         self.verticalSpacer_16 = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
 
         self.verticalLayout_9.addItem(self.verticalSpacer_16)
 
-        self.verticalLayout_9.setStretch(0, 1)
-        self.verticalLayout_9.setStretch(1, 1)
-        self.verticalLayout_9.setStretch(2, 1)
-        self.verticalLayout_9.setStretch(3, 3)
+        self.verticalLayout_9.setStretch(0, 3)
+        self.verticalLayout_9.setStretch(1, 2)
+        self.verticalLayout_9.setStretch(2, 2)
+        self.verticalLayout_9.setStretch(3, 2)
+        self.verticalLayout_9.setStretch(4, 6)
 
         self.horizontalLayout_18.addLayout(self.verticalLayout_9)
 
@@ -1762,6 +1772,7 @@ class Ui_MainWindow(object):
         self.ToFilesDirButton_1.setText(QCoreApplication.translate("MainWindow", u"\u041f\u0435\u0440\u0435\u0439\u0442\u0438 \u0432 \u043f\u0430\u043f\u043a\u0443 \u0441 \u043f\u0440\u0430\u0439\u0441\u0430\u043c\u0438", None))
         self.ThreadLabel_1_1.setText(QCoreApplication.translate("MainWindow", u"1", None))
         self.ThreadLabel_2_1.setText(QCoreApplication.translate("MainWindow", u"2", None))
+        self.ThreadLabel_3_1.setText(QCoreApplication.translate("MainWindow", u"3", None))
         self.LogButton_1.setText("")
         self.NotMatchedLabel_1.setText(QCoreApplication.translate("MainWindow", u"\u0421\u0442\u0430\u0442\u0443\u0441 \u043f\u0440\u0430\u0439\u0441\u043e\u0432:", None))
         self.Label_1.setText(QCoreApplication.translate("MainWindow", u"\u0412\u0440\u0435\u043c\u044f \u043f\u043e\u0441\u043b\u0435\u0434\u043d\u0435\u0433\u043e \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u044f \u043e\u0442\u0447\u0451\u0442\u0430:", None))

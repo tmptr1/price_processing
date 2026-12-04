@@ -24,9 +24,9 @@ import warnings
 warnings.filterwarnings('ignore')
 
 import colors
-from models import (Base1, Base1_1, PriceReport, Price_1, Price_1_1, SupplierPriceSettings, FileSettings, ColsFix, Brands,
-                    SupplierGoodsFix, ExchangeRate, SumTable, SumTable2, TotalPrice_1, AppSettings, RuDictionary,
-                    CommonWordExclusions, SuppliersForm, PriceCompareCatalog, PriceCompareDiscount)
+from models import (Base1, Base1_1, Base1_2, PriceReport, Price_1, Price_1_1, Price_1_2, SupplierPriceSettings,
+                    FileSettings, ColsFix, Brands, SupplierGoodsFix, ExchangeRate, SumTable, SumTable2, SumTable3, TotalPrice_1,
+                    AppSettings, RuDictionary, CommonWordExclusions, SuppliersForm, PriceCompareCatalog, PriceCompareDiscount)
 from CatalogUpdate import update_price_compare_catalog
 import setting
 engine = setting.get_engine()
@@ -37,9 +37,9 @@ settings_data = setting.get_vars()
 CHUNKSIZE = int(settings_data["chunk_size"])
 LOG_ID = 1
 REPORT_FILE = r"price_report.csv"
-TABLES = [Price_1, Price_1_1]
-SUM_TABLES = [SumTable, SumTable2]
-BASE = [Base1, Base1_1]
+TABLES = [Price_1, Price_1_1, Price_1_2]
+SUM_TABLES = [SumTable, SumTable2, SumTable3]
+BASE = [Base1, Base1_1, Base1_2]
 
 
 class MainWorker(QThread):
@@ -59,6 +59,8 @@ class MainWorker(QThread):
         self.file_size_limit = file_size_limit
         if file_size_limit[0] == '>':
             self.file_size_type = 1  # 0 - light, 1 - heavy
+        elif file_size_limit == 'without calculate':
+            self.file_size_type = 2
         else:
             self.file_size_type = 0
         self.TmpPrice_1 = TABLES[self.file_size_type]
@@ -180,7 +182,7 @@ class MainWorker(QThread):
 
                 # new_files = ['A988 KRD_310.csv', 'A652 MSK_1152.csv', ]#'A734 RND_187.csv', 'A660 MSK_90.csv', 'A954 MSK_787.csv', 'A955 MSK_696.csv', 'A937 MSK_691.csv']
                 # new_files = ['A734 RND_187.csv', 'A660 MSK_90.csv', 'A954 MSK_787.csv', 'A955 MSK_696.csv', 'A937 MSK_691.csv']
-                # new_files = ['A988 KRD_310.csv', 'A652 MSK_1152.csv', '1LAM Прайс-лист.xls']
+                # new_files = ['A949 MSK_502.csv', 'A988 KRD_310.csv', 'A652 MSK_1152.csv', '1LAM Прайс-лист.xls', 'MI24 mikado_price_smf.csv']
                 # new_files = ['2PAR Прайс-лист удобный XLSX.xlsx']
                 # new_files = ['АКД1 price_KRD1.xlsx', '1МТЗ Прайс.xlsx', 'VTTE Электроинструмент.xlsx', '1MTK Остатки оригинал.xlsx',
                 #              '1MKO остатки_ОС.xls', 'MKOZ остатки_ИМ.xls', ]
@@ -253,10 +255,15 @@ class MainWorker(QThread):
             for_price_compare = sess.execute(select(func.upper(SupplierPriceSettings.for_price_compare)).where(and_(
                 SupplierPriceSettings.price_code == price_code, func.upper(SupplierPriceSettings.for_price_compare) == 'ДА',
                 func.upper(SupplierPriceSettings.calculate) != 'ДА'))).scalar() == 'ДА'
-            if self.file_size_type == 1 and for_price_compare:
+            if self.file_size_type == 2 and for_price_compare:  # без calculate
                 return True
-            if self.file_size_type == 0 and not for_price_compare:
-                return True
+            if not for_price_compare:
+                return self.check_file_condition_size(file_name)
+
+            # if self.file_size_type == 1 and for_price_compare:
+            #     return True
+            # if self.file_size_type == 0 and not for_price_compare:
+            #     return True
 
             return False
 

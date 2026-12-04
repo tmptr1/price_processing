@@ -77,6 +77,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
         self.MW = MainWorker(file_size_limit=f">{self.FileSizeLimit_spinBox_1.value()}", log=Log)  #, sender=self.sender)
         self.MW2 = MainWorker(file_size_limit=f"<{self.FileSizeLimit_spinBox_1.value()}", log=Log)
+        self.MW3 = MainWorker(file_size_limit=f"without calculate", log=Log)
 
 
         self.MP = None
@@ -162,6 +163,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.PauseCheckBox_0.checkStateChanged.connect(lambda b: self.setPause(b, self.MP))
         self.PauseCheckBox_1.checkStateChanged.connect(lambda b: self.setPause(b, self.MW))
         self.PauseCheckBox_1.checkStateChanged.connect(lambda b: self.setPause(b, self.MW2))
+        self.PauseCheckBox_1.checkStateChanged.connect(lambda b: self.setPause(b, self.MW3))
         self.PauseCheckBox_2.checkStateChanged.connect(lambda b: self.setPause(b, self.CU))
         self.PauseCheckBox_3.checkStateChanged.connect(lambda b: self.setPause(b, self.Calculate))
         self.PauseCheckBox_3.checkStateChanged.connect(lambda b: self.setPause(b, self.Calculate2))
@@ -172,16 +174,22 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.MW.UpdateReportSignal.connect(self.update_price_1_report_table)
         self.MW.UpdatePriceStatusTableSignal.connect(lambda r_id, p, s, t: self.update_status_table_1(r_id, p, s, t))
         self.MW2.UpdatePriceStatusTableSignal.connect(lambda r_id, p, s, t: self.update_status_table_1(r_id, p, s, t))
+        self.MW3.UpdatePriceStatusTableSignal.connect(lambda r_id, p, s, t: self.update_status_table_1(r_id, p, s, t))
         self.MW.ResetPriceStatusTableSignal.connect(self.reset_model_1)
         self.MW2.ResetPriceStatusTableSignal.connect(self.reset_model_1)
+        self.MW3.ResetPriceStatusTableSignal.connect(self.reset_model_1)
         self.MW.SetProgressBarValue.connect(lambda cur, total: self.set_value_in_prigress_bar(cur, total, self.ProgressLabel_1,
                                                                                                        self.progressBar_1))
         self.MW2.SetProgressBarValue.connect(lambda cur, total: self.set_value_in_prigress_bar(cur, total, self.ProgressLabel_1_1,
                                                                                                        self.progressBar_1_1))
+        self.MW3.SetProgressBarValue.connect(lambda cur, total: self.set_value_in_prigress_bar(cur, total, self.ProgressLabel_1_1,
+                                                                                                       self.progressBar_1_1))
         self.MW.SetTotalTome.connect(lambda x: self.set_total_time_1(x, 0))
         self.MW2.SetTotalTome.connect(lambda x: self.set_total_time_1(x, 1))
+        self.MW3.SetTotalTome.connect(lambda x: self.set_total_time_1(x, 1))
         self.MW.SetLabelColorSignal.connect(lambda clr: self.setLabelBGColor(self.ThreadLabel_2_1, clr))
         self.MW2.SetLabelColorSignal.connect(lambda clr: self.setLabelBGColor(self.ThreadLabel_1_1, clr))
+        self.MW3.SetLabelColorSignal.connect(lambda clr: self.setLabelBGColor(self.ThreadLabel_3_1, clr))
 
         self.model_1 = QStandardItemModel()
         self.model_1.setHorizontalHeaderLabels(['Code', 'Status', 'Time', 'Total Time'])
@@ -190,14 +198,15 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.PriceStatusTableView_1.setEditTriggers(QTableView.NoEditTriggers)
         self.PriceStatusTableView_1.horizontalHeader().setStretchLastSection(True)
         self.PriceStatusTableView_1.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        self.timer_1 = [None, None]
-        self.total__table_timer_1 = [None, None]
-        self.total_timers_1 = [None, None]
+        self.timer_1 = [None, None, None]
+        self.total__table_timer_1 = [None, None, None]
+        self.total_timers_1 = [None, None, None]
 
 
         self.model_1_1 = QStandardItemModel()
         self.model_1_1.setHorizontalHeaderLabels(['Code', 'Info', 'Time'])
         items = [QStandardItem('') for _ in range(self.model_1.columnCount())]
+        self.model_1.appendRow(items)
         self.model_1.appendRow(items)
         self.model_1.appendRow(items)
         self.NotMatchedTableView_1.setModel(self.model_1_1)
@@ -586,6 +595,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             self.MW.start()
         if not self.MW2.isRunning():
             self.MW2.start()
+        if not self.MW3.isRunning():
+            self.MW3.start()
 
 
     def start_mail_parser(self):

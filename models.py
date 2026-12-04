@@ -13,6 +13,9 @@ class Base1(DeclarativeBase):
 class Base1_1(DeclarativeBase):
     pass
 
+class Base1_2(DeclarativeBase):
+    pass
+
 class Base2(DeclarativeBase):
     pass
 
@@ -144,6 +147,15 @@ class SumTable2(Base1_1):
     # price: Mapped[real]
     prev_sum: Mapped[real]
     # grad: Mapped[intgr]
+    #
+class SumTable3(Base1_2):
+    __tablename__ = "sum_table_3"
+    __table_args__ = ({"prefixes": ['UNLOGGED'], },)
+    id: Mapped[intpk]
+    price_code: Mapped[str_x(20)]
+    # price: Mapped[real]
+    prev_sum: Mapped[real]
+    # grad: Mapped[intgr]
 
 class Price_1(Base1):
     __tablename__ = "price_1"
@@ -231,6 +243,71 @@ class Price_1_1(Base1_1):
                       Index("price_1_1_article_name_index", "article_s", "name_s"),
                       Index("price_1_1_article_comp_14brand_index", "_01article_comp", "_14brand_filled_in"),
                       Index("price_1_1_15code_optt_index", "_15code_optt"),
+                      # Index("price_1_1_reg_name_index", text("lower(regexp_replace(_03name, '[^а-яА-ЯёЁ]', '', 'g'))")),
+                      {"prefixes": ['UNLOGGED'], },
+                      )
+
+    id: Mapped[intpk]
+    # Ключ1_поставщика varchar(256),
+    key1_s: Mapped[str_x(256)]
+    # Артикул_поставщика varchar(256),
+    article_s: Mapped[str_x(256)]
+    # Производитель_поставщика varchar(256),
+    brand_s: Mapped[str_x(256)]
+    brand_s_low: Mapped[str_x(256)]
+    # Наименование_поставщика varchar(256),
+    name_s: Mapped[str_x(256)]
+    # Количество_поставщика REAL,
+    count_s: Mapped[intgr]
+    # Цена_поставщика NUMERIC(12,2),
+    price_s: Mapped[numeric]
+    currency_s: Mapped[str_x(50)]
+    # Кратность_поставщика REAL,
+    mult_s: Mapped[intgr]
+    # Примечание_поставщика varchar(1000),
+    notice_s: Mapped[str_x(256)]
+    # _01Артикул varchar(256),
+    _01article: Mapped[str_x(256)]
+    _01article_comp: Mapped[str_x(256)]
+    # _02Производитель varchar(256),
+    _02brand: Mapped[str_x(256)]
+    _14brand_filled_in: Mapped[str_x(256)]
+    # _03Наименование varchar(500),
+    _03name: Mapped[str_x(256)]
+    ru_chars: Mapped[str_x(256)]
+    # _04Количество REAL,
+    _04count: Mapped[intgr]
+    # _05Цена NUMERIC(12,2),
+    _05price: Mapped[numeric]
+    clear_price: Mapped[numeric]
+    # _12sum: Mapped[numeric]
+    # _06Кратность_ REAL,
+    _06mult: Mapped[intgr]
+    _15code_optt: Mapped[str_x(256)]
+    # _07Код_поставщика varchar(150),
+    _07supplier_code: Mapped[str_x(20)]
+    # _20ИслючитьИзПрайса varchar(50),
+    _20exclude: Mapped[str_x(50)]
+    # _13Градация REAL,
+    _13grad: Mapped[intgr]
+    # _17КодУникальности varchar(500),
+    _17code_unique: Mapped[str_x(256)]
+    # _18КороткоеНаименование varchar(256),
+    # _18short_name: Mapped[str_x(256)]
+    tnved: Mapped[str_x(150)]
+    okpd2: Mapped[str_x(150)]
+    ref: Mapped[str_x(256)]
+
+class Price_1_2(Base1_2):
+    __tablename__ = "price_1_2"
+    __table_args__ = (Index("price_1_2_brand_s_low_index", "brand_s_low"),
+                      Index("price_1_2_key1_index", "key1_s"),
+                      Index("price_1_2_05_price_index", "_05price"),
+                      Index("price_1_2_07_index", "_07supplier_code"),
+                      Index("price_1_2_article_brand_index", "article_s", "brand_s"),
+                      Index("price_1_2_article_name_index", "article_s", "name_s"),
+                      Index("price_1_2_article_comp_14brand_index", "_01article_comp", "_14brand_filled_in"),
+                      Index("price_1_2_15code_optt_index", "_15code_optt"),
                       # Index("price_1_1_reg_name_index", text("lower(regexp_replace(_03name, '[^а-яА-ЯёЁ]', '', 'g'))")),
                       {"prefixes": ['UNLOGGED'], },
                       )
