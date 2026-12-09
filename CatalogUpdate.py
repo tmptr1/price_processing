@@ -15,7 +15,7 @@ from email.mime.multipart import MIMEMultipart
 from email.header import Header
 from email import encoders
 from sqlalchemy import (text, select, delete, insert, update, Sequence, func, and_, or_, not_, distinct, case, cast, REAL,
-                        Numeric, intersect, except_, Integer, exists, literal_column)
+                        Numeric, intersect, except_, Integer, exists, literal_column, inspect)
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.exc import OperationalError, UnboundExecutionError
 from models import (Base, BasePrice, MassOffers, MailReport, CatalogUpdateTime, SupplierPriceSettings, FileSettings,
@@ -23,12 +23,13 @@ from models import (Base, BasePrice, MassOffers, MailReport, CatalogUpdateTime, 
                     Data07_14, Data15, Data09, Buy_for_OS, TotalPrice_1, TotalPrice_2, PriceReport,
                     SuppliersForm, FinalPriceHistory, Orders, PriceSendTime, FinalPriceHistoryDel, PriceSendTimeHistory,
                     MailReportUnloaded, CrossBrandTypeMarkupPct, PrevDynamicParts, LastPrice, LastColsFix, RuDictionary,
-                    CommonWordExclusions, PriceCompareDiscount, PriceCompareCatalog, PriceCompareCatalogClear)
+                    CommonWordExclusions, PriceCompareDiscount, PriceCompareCatalog, PriceCompareCatalogClear, Base_compare, PriceCompareTmp)
 from telebot import TeleBot
 from telebot import apihelper
 import holidays
 import holidays_ru
 
+# from PriceReader import update_count_in_price_compare_catalog, update_price_in_price_compare_catalog
 from tg_users_id import USERS, TG_TOKEN
 import colors
 
@@ -85,6 +86,7 @@ class CatalogUpdate(QThread):
                 # self.update_currency()
                 # self.update_orders_table()
                 # print(get_work_days(datetime.date(year=2026, month=5, day=8)))
+                # self.working_files_price_compare()
                 # return
 
 
@@ -265,6 +267,8 @@ class CatalogUpdate(QThread):
                 self.update_currency()
                 self.update_price_settings_catalog_4_0()
                 self.update_price_settings_catalog_4_0_cond()
+
+                self.working_files_price_compare()
                 # if self.update_price_settings_catalog_3_0():
                     # self.CreateTotalCsvSignal.emit(True)
                     # self.CTC.start()
@@ -806,6 +810,64 @@ class CatalogUpdate(QThread):
         except Exception as ex:
             ex_text = traceback.format_exc()
             self.log.error(LOG_ID, f"update_price_settings_catalog_4_0 Error", ex_text)
+
+
+    def working_files_price_compare(self):
+        try:
+            cur_time = datetime.datetime.now()
+
+            with session() as sess:
+                for_price_compare = sess.execute(select(SupplierPriceSettings.price_code).where(and_(func.upper(SupplierPriceSettings.for_price_compare)=='ДА',
+                                                                                                     func.upper(SupplierPriceSettings.calculate)=='ДА',
+                                                                                                     PriceReport.price_code==SupplierPriceSettings.price_code,
+                                                                                                     or_(PriceReport.prices_compared_at==None,
+                                                                                                         PriceReport.prices_compared_at < PriceReport.updated_at)))).scalars().all()
+                # print(for_price_compare)
+            if not for_price_compare:
+                return
+
+            self.log.add(LOG_ID, f"{for_price_compare=}")
+            for price_code in for_price_compare:
+                inspct = inspect(engine)
+                if inspct.has_table(PriceCompareTmp.__tablename__):
+                    PriceCompareTmp.__table__.drop(engine)
+
+                Base_compare.metadata.create_all(engine)
+
+                with session() as sess:
+                    cur_price_time = datetime.datetime.now()
+                    self.log.add(LOG_ID, f"{price_code} ...")
+                    sess.execute(text(f"ALTER TABLE {PriceCompareTmp.__tablename__} SET (autovacuum_enabled = false);"))
+                    sess.commit()
+
+                    # load rows
+                    cols_for_price = [TotalPrice_1.price_s, TotalPrice_1._15code_optt, TotalPrice_1._07supplier_code,]
+                    cols_for_price = {i: i.__dict__['name'] for i in cols_for_price}
+                    price = select(*cols_for_price.keys()).where(TotalPrice_1._07supplier_code == price_code)
+                    sess.execute(insert(PriceCompareTmp).from_select(cols_for_price.values(), price))
+                    # set _05price
+                    sess.execute(update(PriceCompareTmp).where(SupplierPriceSettings.price_code == price_code).values(
+                        _05price=PriceCompareTmp.price_s * (1 + SupplierPriceSettings.for_price_compare_discount)))
+
+                    added_rows, added_rows_1, added_rows_2 = update_count_in_price_compare_catalog(sess, price_code, PriceCompareTmp)
+                    self.log.add(LOG_ID, f"{price_code} Добавлено в справочник для проценок: {added_rows} ({added_rows_1} + {added_rows_2})")
+                    old_rows = update_price_in_price_compare_catalog(sess)
+                    if old_rows:
+                        self.log.add(LOG_ID, f"{price_code} Удалено из price_compare_catalog: {old_rows}")
+
+                    sess.execute(update(PriceReport).where(PriceReport.price_code==price_code).values(prices_compared_at=datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+                    sess.commit()
+                    self.log.add(LOG_ID, f"{price_code} Готов [{str(datetime.datetime.now() - cur_price_time)[:7]}]")
+
+                PriceCompareTmp.__table__.drop(engine)
+
+            self.log.add(LOG_ID, f"Сравнение цен в рабочих прайсах закончено [{str(datetime.datetime.now() - cur_time)[:7]}]")
+
+        except (OperationalError, UnboundExecutionError) as db_ex:
+            raise db_ex
+        except Exception as ex:
+            ex_text = traceback.format_exc()
+            self.log.error(LOG_ID, f"working_files_price_compare Error", ex_text)
 
     def update_price_compare_discount(self, sess):
         sess.execute(delete(PriceCompareDiscount))
@@ -2670,6 +2732,109 @@ def set_lot(self, sess):
 
 
     return m_count, p_count
+
+def update_count_in_price_compare_catalog(sess, price_code, table):
+    # cur_time_pc = datetime.datetime.now()
+    # обновление
+    # self.added_rows_1 = sess.execute(update(PriceCompareCatalog).where(PriceCompareCatalog._15code_optt == self.TmpPrice_1._15code_optt
+    #                                       ).values(suppliers_count=PriceCompareCatalog.suppliers_count + 1,
+    #                                                price=0)).rowcount  # price=0
+
+                                                 # updated_at = datetime.datetime.now()
+                                                   # old_price=func.least(PriceCompareCatalog.old_price,
+                                                   #                      self.TmpPrice_1._05price))).rowcount
+    # sess.execute(update(PriceCompareCatalog).where(and_(PriceCompareCatalog._15code_optt == self.TmpPrice_1._15code_optt,
+    #                                            PriceCompareCatalog.old_price > self.TmpPrice_1._05price)
+    #                                       ).values(price_s=self.TmpPrice_1.price_s,
+    #                                                price_code=self.TmpPrice_1._07supplier_code))
+
+    # Удаление count <= 0
+    sess.execute(update(PriceCompareCatalog).where(and_(TotalPrice_1._07supplier_code == price_code,
+                                                        PriceCompareCatalog._15code_optt == TotalPrice_1._15code_optt)
+                                                   ).values(suppliers_count=PriceCompareCatalog.suppliers_count - 1,
+                                                            price=0))
+    sess.query(PriceCompareCatalog).where(PriceCompareCatalog.suppliers_count < 0).delete()  # <= 0
+
+    price_codes_for_price_compare = select(SupplierPriceSettings.price_code).where(func.upper(SupplierPriceSettings.for_price_compare) == 'ДА')
+    cnt_price = select(TotalPrice_1._15code_optt, func.count(TotalPrice_1.id).label('cnt')
+                       ).where(and_(TotalPrice_1._15code_optt==table._15code_optt,
+                                    TotalPrice_1._07supplier_code.in_(price_codes_for_price_compare))).group_by(TotalPrice_1._15code_optt)
+    added_rows_1 = sess.execute(update(PriceCompareCatalog).where(PriceCompareCatalog._15code_optt == cnt_price.c._15code_optt
+                                          ).values(suppliers_count=cnt_price.c.cnt, price=0)).rowcount
+
+    new_rows = select(table._15code_optt, table._07supplier_code, table.price_s,
+                      table._05price, literal_column(f"now()")).where(
+        ~select(1).where(PriceCompareCatalog._15code_optt == table._15code_optt).exists())
+
+    cols_to_price_comp = ['_15code_optt', 'price_code', 'price_s', 'old_price', 'updated_at']
+    added_rows_2 = sess.execute(insert(PriceCompareCatalog).from_select(cols_to_price_comp, new_rows)).rowcount
+    added_rows = added_rows_1 + added_rows_2
+    return added_rows, added_rows_1, added_rows_2
+
+    # self.add_log(self.file_size_type, price_code, f"Добавлено в справочник для проценок: {self.added_rows} ({self.added_rows_1} + {self.added_rows_2})")
+
+    # prices_for_price_compare = select(SupplierPriceSettings.price_code).where(
+    #                             func.upper(SupplierPriceSettings.for_price_compare) == 'ДА')
+    #
+    # min_price_q = select(TotalPrice_1._15code_optt, TotalPrice_1._05price.label('min_price'),
+    #                          TotalPrice_1._07supplier_code, TotalPrice_1.price_s).where(
+    #         and_(PriceCompareCatalog.price==None,
+    #              PriceCompareCatalog._15code_optt == TotalPrice_1._15code_optt,
+    #              TotalPrice_1._07supplier_code.in_(prices_for_price_compare),)
+    #     ).distinct(TotalPrice_1._15code_optt
+    #                     ).order_by(TotalPrice_1._15code_optt, TotalPrice_1._05price.asc())
+    #
+    # recalc = sess.execute(update(PriceCompareCatalog).where(PriceCompareCatalog._15code_optt==min_price_q.c._15code_optt
+    #                                ).values(old_price=min_price_q.c.min_price,
+    #                                         price_s=min_price_q.c.price_s,
+    #                                        price_code=min_price_q.c._07supplier_code,
+    #                                        updated_at=datetime.datetime.now())).rowcount
+    # print(f"{recalc=}")
+
+def update_price_in_price_compare_catalog(sess):
+    # self.add_log(self.file_size_type, price_code, f"step 1")
+    prices_for_price_compare = select(SupplierPriceSettings.price_code).where(
+        func.upper(SupplierPriceSettings.for_price_compare) == 'ДА')
+
+    # min_price_q = select(TotalPrice_1._15code_optt, TotalPrice_1._05price.label('min_price'),
+    #                          TotalPrice_1._07supplier_code, TotalPrice_1.price_s).where(
+    #         and_(PriceCompareCatalog._15code_optt == self.TmpPrice_1._15code_optt,
+    #              PriceCompareCatalog._15code_optt == TotalPrice_1._15code_optt,
+    #              TotalPrice_1._07supplier_code.in_(prices_for_price_compare),
+    #              TotalPrice_1._15code_optt != None, TotalPrice_1._05price > 0)
+    #     ).distinct(TotalPrice_1._15code_optt
+    #                     ).order_by(TotalPrice_1._15code_optt, TotalPrice_1._05price.asc())
+    #
+    # sess.execute(update(PriceCompareCatalog).where(PriceCompareCatalog._15code_optt==min_price_q.c._15code_optt
+    #                                ).values(old_price=min_price_q.c.min_price,
+    #                                         price_s=min_price_q.c.price_s,
+    #                                        price_code=min_price_q.c._07supplier_code,
+    #                                        updated_at=datetime.datetime.now()))
+
+    # self.add_log(self.file_size_type, price_code, f"step 2")
+    min_price_q = select(TotalPrice_1._15code_optt, TotalPrice_1._05price.label('min_price'),
+                         TotalPrice_1._07supplier_code, TotalPrice_1.price_s).where(
+        and_(PriceCompareCatalog.price == 0,
+             PriceCompareCatalog._15code_optt == TotalPrice_1._15code_optt,
+             TotalPrice_1._07supplier_code.in_(prices_for_price_compare),
+             TotalPrice_1._15code_optt != None, TotalPrice_1._05price > 0)
+    ).distinct(TotalPrice_1._15code_optt
+               ).order_by(TotalPrice_1._15code_optt, TotalPrice_1._05price.asc())
+
+    sess.execute(
+        update(PriceCompareCatalog).where(PriceCompareCatalog._15code_optt == min_price_q.c._15code_optt
+                                          ).values(old_price=min_price_q.c.min_price,
+                                                   price_s=min_price_q.c.price_s,
+                                                   price_code=min_price_q.c._07supplier_code,
+                                                   updated_at=datetime.datetime.now()))
+    # self.add_log(self.file_size_type, price_code, f"step 3")
+    # print(f"{recalc=}")
+    # self.apply_discounts_pcc(sess)
+    update_price_compare_catalog(sess, PriceCompareCatalog)
+    # self.add_log(self.file_size_type, price_code, f"step 4")
+
+    old_rows = sess.query(PriceCompareCatalog).where(PriceCompareCatalog.price == 0).delete()
+    return old_rows
 
 def update_price_compare_catalog(sess, table):
     # clear int suppliers_count

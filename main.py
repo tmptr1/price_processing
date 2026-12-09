@@ -186,7 +186,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
                                                                                                        self.progressBar_1_2))
         self.MW.SetTotalTome.connect(lambda x: self.set_total_time_1(x, 0))
         self.MW2.SetTotalTome.connect(lambda x: self.set_total_time_1(x, 1))
-        self.MW3.SetTotalTome.connect(lambda x: self.set_total_time_1(x, 1))
+        self.MW3.SetTotalTome.connect(lambda x: self.set_total_time_1(x, 2))
         self.MW.SetLabelColorSignal.connect(lambda clr: self.setLabelBGColor(self.ThreadLabel_2_1, clr))
         self.MW2.SetLabelColorSignal.connect(lambda clr: self.setLabelBGColor(self.ThreadLabel_1_1, clr))
         self.MW3.SetLabelColorSignal.connect(lambda clr: self.setLabelBGColor(self.ThreadLabel_3_1, clr))
@@ -721,7 +721,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.model_1.setData(self.model_1.index(r, c), str_time)
 
     def set_total_time_1(self, start, type_id):
-        TotalTimeLabels_1 = [self.TotalTimeLabel, self.TotalTimeLabel_1_1]
+        TotalTimeLabels_1 = [self.TotalTimeLabel, self.TotalTimeLabel_1_1, self.TotalTimeLabel_1_2]
         if start:
             self.total_timers_1[type_id] = MyTimer()
             self.total_timers_1[type_id].SetTimeSignal.connect(lambda t: self.set_text_to_label(TotalTimeLabels_1[type_id], t))

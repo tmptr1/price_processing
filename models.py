@@ -28,6 +28,9 @@ class Base3(DeclarativeBase):
 class Base3_1(DeclarativeBase):
     pass
 
+class Base_compare(DeclarativeBase):
+    pass
+
 intpk = Annotated[int, mapped_column(primary_key=True)]
 uuidpk = Annotated[uuid.UUID, mapped_column(Uuid, primary_key=True, server_default=text("gen_random_uuid()"))]
 str_x = lambda x:Annotated[String, mapped_column(String(x), nullable=True)]
@@ -156,6 +159,19 @@ class SumTable3(Base1_2):
     # price: Mapped[real]
     prev_sum: Mapped[real]
     # grad: Mapped[intgr]
+
+class PriceCompareTmp(Base_compare):
+    __tablename__ = "price_compare_tmp"
+    __table_args__ = (Index("price_compare_tmp_15code_optt_index", "_15code_optt"),
+                      {"prefixes": ['UNLOGGED'],},
+                      )
+
+    id: Mapped[intpk]
+    price_s: Mapped[numeric]
+    _05price: Mapped[numeric]
+    _15code_optt: Mapped[str_x(256)]
+    _07supplier_code: Mapped[str_x(20)]
+
 
 class Price_1(Base1):
     __tablename__ = "price_1"
@@ -1846,6 +1862,7 @@ class PriceReport(Base):
     updated_at: Mapped[datetime.datetime] = mapped_column(nullable=True)
     updated_at_2_step: Mapped[datetime.datetime] = mapped_column(nullable=True)
     db_added: Mapped[datetime.datetime] = mapped_column(nullable=True)
+    prices_compared_at: Mapped[datetime.datetime] = mapped_column(nullable=True)
     last_notification: Mapped[datetime.datetime] = mapped_column(nullable=True)
     row_count_2: Mapped[intgr]
     del_art: Mapped[intgr]
