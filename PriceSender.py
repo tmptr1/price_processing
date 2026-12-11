@@ -938,10 +938,16 @@ class Sender(QThread):
             price_formula='prev_dynamic_parts '))
 
         # direct прямая
-        sess.execute(update(self.FinalPriceTmp).where(self.FinalPriceTmp.direct_supplier_customer_markup_pct!=0).
-                     values(price=func.greatest(self.FinalPriceTmp._05price_plus * (1 + self.FinalPriceTmp.direct_supplier_customer_markup_pct),
-                                                self.FinalPriceTmp._05price_plus, self.FinalPriceTmp._05price),
-                            price_formula='direct '))
+        direct_conds = [(self.FinalPriceTmp.direct_supplier_customer_markup_pct > 0,
+                         func.greatest(self.FinalPriceTmp._05price_plus * (1 + self.FinalPriceTmp.direct_supplier_customer_markup_pct),
+                                                self.FinalPriceTmp._05price_plus, self.FinalPriceTmp._05price)),
+                        (self.FinalPriceTmp.direct_supplier_customer_markup_pct < 0,
+                         self.FinalPriceTmp._05price_plus * (1 + self.FinalPriceTmp.direct_supplier_customer_markup_pct)),]
+        sess.execute(update(self.FinalPriceTmp).values(price=case(*direct_conds), price_formula='direct '))
+        # sess.execute(update(self.FinalPriceTmp).where(self.FinalPriceTmp.direct_supplier_customer_markup_pct!=0).
+        #              values(price=func.greatest(self.FinalPriceTmp._05price_plus * (1 + self.FinalPriceTmp.direct_supplier_customer_markup_pct),
+        #                                         self.FinalPriceTmp._05price_plus, self.FinalPriceTmp._05price),
+        #                     price_formula='direct '))
 
 
     def del_price_below_zero(self, sess):
