@@ -943,7 +943,7 @@ class Sender(QThread):
                                                 self.FinalPriceTmp._05price_plus, self.FinalPriceTmp._05price)),
                         (self.FinalPriceTmp.direct_supplier_customer_markup_pct < 0,
                          self.FinalPriceTmp._05price_plus * (1 + self.FinalPriceTmp.direct_supplier_customer_markup_pct)),]
-        sess.execute(update(self.FinalPriceTmp).values(price=case(*direct_conds), price_formula='direct '))
+        sess.execute(update(self.FinalPriceTmp).where(self.FinalPriceTmp.direct_supplier_customer_markup_pct!=0).values(price=case(*direct_conds), price_formula='direct '))
         # sess.execute(update(self.FinalPriceTmp).where(self.FinalPriceTmp.direct_supplier_customer_markup_pct!=0).
         #              values(price=func.greatest(self.FinalPriceTmp._05price_plus * (1 + self.FinalPriceTmp.direct_supplier_customer_markup_pct),
         #                                         self.FinalPriceTmp._05price_plus, self.FinalPriceTmp._05price),
