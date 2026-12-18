@@ -184,7 +184,7 @@ class MainWorker(QThread):
                 # new_files = ['A988 KRD_310.csv', 'A652 MSK_1152.csv', ]#'A734 RND_187.csv', 'A660 MSK_90.csv', 'A954 MSK_787.csv', 'A955 MSK_696.csv', 'A937 MSK_691.csv']
                 # new_files = ['A734 RND_187.csv', 'A660 MSK_90.csv', 'A954 MSK_787.csv', 'A955 MSK_696.csv', 'A937 MSK_691.csv']
                 # new_files = ['A949 MSK_502.csv',]# 'A988 KRD_310.csv', 'A652 MSK_1152.csv', '1LAM Прайс-лист.xls', 'MI24 mikado_price_smf.csv']
-                # new_files = ['2PAR Прайс-лист удобный XLSX.xlsx']
+                # new_files = ['2ETP Прайс ЕТП.csv']
                 # new_files = ['АКД1 price_KRD1.xlsx', '1МТЗ Прайс.xlsx', 'VTTE Электроинструмент.xlsx', '1MTK Остатки оригинал.xlsx',
                 #              '1MKO остатки_ОС.xls', 'MKOZ остатки_ИМ.xls', ]
                 # new_files = ['2МСК krasnodar2_.xlsx']
@@ -716,6 +716,7 @@ class MainWorker(QThread):
             return 0
         return 1
 
+
     def get_setting_id(self, sess, price_table_settings, frmt, path_to_price, price_code):
         id_settig = None
         rc_dict = dict()
@@ -781,10 +782,11 @@ class MainWorker(QThread):
                 mails = sess.execute(select(FileSettings.email).where(FileSettings.price_code == price_code)).scalars().all()
                 if 'mailer@portal.abstd.ru' in mails:
                 # if re.match(r'A[\d]{3}', price_code) or price_code[1:] == 'PRD':  # для ABS
-                    table = pd.read_csv(path_to_price, header=None, sep=';', nrows=max_row, encoding_errors='ignore')
+                    table = pd.read_csv(path_to_price, header=None, sep=';', nrows=max_row, encoding_errors='ignore', 
+                                        usecols=range(max_col))
                 else:
                     table = pd.read_csv(path_to_price, header=None, sep=';', encoding='windows-1251', nrows=max_row,
-                                        encoding_errors='ignore')
+                                        encoding_errors='ignore', usecols=range(max_col))
             elif frmt == 'html':
                 try:
                     mails = sess.execute(select(FileSettings.email).where(FileSettings.price_code==price_code)).scalars().all()
@@ -797,7 +799,7 @@ class MainWorker(QThread):
                             write_mode = 'a'
 
                         table = pd.read_csv(f'tmp_{self.file_size_type}.csv', header=None, sep=';', encoding='windows-1251',
-                                            nrows=max_row, encoding_errors='ignore')
+                                            nrows=max_row, encoding_errors='ignore', on_bad_lines='skip')
                         new_frmt = 'tmp_csv'
                 except:
                     pass
@@ -922,10 +924,11 @@ class MainWorker(QThread):
                     try:
                         try:
                             table = pd.read_csv(path_to_price, header=None, sep=';', encoding='UTF8', usecols=[*cols],
-                                                nrows=r_limit, skiprows=loaded_rows, na_filter=False)
+                                                nrows=r_limit, skiprows=loaded_rows, na_filter=False, on_bad_lines='skip')
                         except Exception as read_csv_utf_ex:
                             table = pd.read_csv(path_to_price, header=None, sep=';', encoding='windows-1251',
-                                                usecols=[*cols], nrows=r_limit, skiprows=loaded_rows, encoding_errors='ignore', na_filter=False)
+                                                usecols=[*cols], nrows=r_limit, skiprows=loaded_rows, encoding_errors='ignore', 
+                                                on_bad_lines='skip', na_filter=False,)
                     except pd.errors.EmptyDataError:
                         break
 
@@ -956,7 +959,7 @@ class MainWorker(QThread):
                         last = 0
                         try:
                             last_t = pd.read_csv(path_to_price, header=None, sep=';', encoding='windows-1251', usecols=[*cols],
-                                                 nrows=sett.pass_down, skiprows=loaded_rows, encoding_errors='ignore', na_filter=False)
+                                                 nrows=sett.pass_down, skiprows=loaded_rows, encoding_errors='ignore', on_bad_lines='skip', na_filter=False)
                             last = len(last_t)
                         except pd.errors.EmptyDataError:
                             pass
@@ -1529,7 +1532,7 @@ def to_int(x):
 def to_numeric(x):
     try:
         # x = Decimal(str(x).replace(',', '.')).quantize(Decimal("1.00"), ROUND_FLOOR)
-        x = float(str(x).replace(',', '.'))
+        x = float(str(x).replace(',', '.').replace(' ','').replace(' ',''))
         if math.isnan(x) or math.isinf(x):
             return 0
         if -9999999999 < x < 9999999999:  # numeric 12,2
