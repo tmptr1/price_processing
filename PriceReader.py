@@ -184,7 +184,7 @@ class MainWorker(QThread):
                 # new_files = ['A988 KRD_310.csv', 'A652 MSK_1152.csv', ]#'A734 RND_187.csv', 'A660 MSK_90.csv', 'A954 MSK_787.csv', 'A955 MSK_696.csv', 'A937 MSK_691.csv']
                 # new_files = ['A734 RND_187.csv', 'A660 MSK_90.csv', 'A954 MSK_787.csv', 'A955 MSK_696.csv', 'A937 MSK_691.csv']
                 # new_files = ['A949 MSK_502.csv',]# 'A988 KRD_310.csv', 'A652 MSK_1152.csv', '1LAM Прайс-лист.xls', 'MI24 mikado_price_smf.csv']
-                # new_files = ['2ETP Прайс ЕТП.csv']
+                new_files = ['1MKO остатки_ОС.xls']
                 # new_files = ['АКД1 price_KRD1.xlsx', '1МТЗ Прайс.xlsx', 'VTTE Электроинструмент.xlsx', '1MTK Остатки оригинал.xlsx',
                 #              '1MKO остатки_ОС.xls', 'MKOZ остатки_ИМ.xls', ]
                 # new_files = ['2МСК krasnodar2_.xlsx']
@@ -799,7 +799,7 @@ class MainWorker(QThread):
                             write_mode = 'a'
 
                         table = pd.read_csv(f'tmp_{self.file_size_type}.csv', header=None, sep=';', encoding='windows-1251',
-                                            nrows=max_row, encoding_errors='ignore', on_bad_lines='skip')
+                                            nrows=max_row, encoding_errors='ignore', usecols=range(max_col))
                         new_frmt = 'tmp_csv'
                 except:
                     pass
@@ -1373,7 +1373,9 @@ class MainWorker(QThread):
         for dscnt in discounts:
             # print(dscnt.set, 1 + float(str(dscnt.set).replace(',', '.')), dscnt.col_change, dscnt.find)
             # {price_cols[dscnt.col_change]: price_cols[dscnt.col_change] * 1 ...}
-            sess.execute(update(self.TmpPrice_1).where(self.TmpPrice_1._14brand_filled_in == dscnt.find).values(
+            brand_type = {'Производитель поставщика': self.TmpPrice_1.brand_s, '14Производитель заполнен': self.TmpPrice_1._14brand_filled_in}
+
+            sess.execute(update(self.TmpPrice_1).where(brand_type[dscnt.col_find] == dscnt.find).values(
                 _05price= self.TmpPrice_1._05price * (1 + float(str(dscnt.set).replace(',', '.')))))
 
         req = update(self.TmpPrice_1).where(and_(ColsFix.price_code == price_code, ColsFix.col_find == '15КодТутОптТорг',
