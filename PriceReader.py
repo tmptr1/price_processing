@@ -184,7 +184,7 @@ class MainWorker(QThread):
                 # new_files = ['A988 KRD_310.csv', 'A652 MSK_1152.csv', ]#'A734 RND_187.csv', 'A660 MSK_90.csv', 'A954 MSK_787.csv', 'A955 MSK_696.csv', 'A937 MSK_691.csv']
                 # new_files = ['A734 RND_187.csv', 'A660 MSK_90.csv', 'A954 MSK_787.csv', 'A955 MSK_696.csv', 'A937 MSK_691.csv']
                 # new_files = ['A949 MSK_502.csv',]# 'A988 KRD_310.csv', 'A652 MSK_1152.csv', '1LAM Прайс-лист.xls', 'MI24 mikado_price_smf.csv']
-                new_files = ['1MKO остатки_ОС.xls']
+                # new_files = ['1MKO остатки_ОС.xls']
                 # new_files = ['АКД1 price_KRD1.xlsx', '1МТЗ Прайс.xlsx', 'VTTE Электроинструмент.xlsx', '1MTK Остатки оригинал.xlsx',
                 #              '1MKO остатки_ОС.xls', 'MKOZ остатки_ИМ.xls', ]
                 # new_files = ['2МСК krasnodar2_.xlsx']
@@ -1369,7 +1369,7 @@ class MainWorker(QThread):
         # ColsFix.price_code == supplier_code
         discounts = sess.execute(select(ColsFix).where(and_(ColsFix.price_code == price_code, ColsFix.col_find.in_(['Производитель поставщика', '14Производитель заполнен']),
                                                             ColsFix.col_change.in_(['05Цена', 'Цена поставщика'])))).scalars().all()
-        price_cols = {'05Цена': self.TmpPrice_1._05price, 'Цена поставщика': self.TmpPrice_1._05price} # price_s
+        # price_cols = {'05Цена': self.TmpPrice_1._05price, 'Цена поставщика': self.TmpPrice_1._05price} # price_s
         for dscnt in discounts:
             # print(dscnt.set, 1 + float(str(dscnt.set).replace(',', '.')), dscnt.col_change, dscnt.find)
             # {price_cols[dscnt.col_change]: price_cols[dscnt.col_change] * 1 ...}

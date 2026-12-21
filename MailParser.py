@@ -31,6 +31,11 @@ settings_data = setting.get_vars()
 LOG_ID = 0
 REPORT_FILE = r"mail_report_unloaded.csv"
 
+last_mail_id_path = "last_mail_id.txt"
+if not os.path.exists(last_mail_id_path):
+    with open(last_mail_id_path, 'w', encoding='utf-8') as mf:
+        mf.write("0")
+
 class MailParserClass(QThread):
     SetButtonEnabledSignal = Signal(bool)
     UpdateReportSignal = Signal(bool)
@@ -82,12 +87,18 @@ class MailParserClass(QThread):
                             self.log.add(LOG_ID, "Пауза", f"<span style='color:{colors.orange_log_color};'>Пауза</span>  ")
                             self.SetButtonEnabledSignal.emit(True)
                             return
+                        
+                        with open(last_mail_id_path, 'r', encoding='utf-8') as mf:
+                            last_mail_id = mf.read()
 
-                        if i not in self.letters_b:
+                        if str(i) > last_mail_id and i not in self.letters_b:
                             self.log.add(LOG_ID, f"{i}")
                             self.get_mail(i, mail)  # получение необходимых файлов из письма
                             self.letters_b.add(i)
-                            # time.sleep(2)
+
+                            with open(last_mail_id_path, 'w', encoding='utf-8') as mf:
+                                mf.write(str(i))
+
                         if id_ == 15:
                             mail.noop()
 
