@@ -71,7 +71,7 @@ class MailParserClass(QThread):
                 # self.get_mail("156404", mail)
                 # self.get_mail("156425", mail)
                 # self.get_mail("156356", mail)
-                # self.get_mail("156386", mail)
+                # self.get_mail("168955", mail)
                 # return
                 _, res = mail.uid('search', '(SINCE "' + self.check_since + '")', "ALL")
                 letters_id = res[0].split()[:]
@@ -190,10 +190,13 @@ class MailParserClass(QThread):
 
         # logger.info(f"Sender: {sender}")
         self.log.add(LOG_ID, f"Sender: {sender}")
-        try:
-            header = decode_header(msg['Subject'])[0][0].decode()
-        except:
-            header = decode_header(msg['Subject'])[0][0]
+        if not msg['Subject']:
+            header = 'Заголовок отсутствует'
+        else:
+            try:
+                header = decode_header(msg['Subject'])[0][0].decode()
+            except:
+                header = decode_header(msg['Subject'])[0][0]
         # logger.info(f"Header: {header}")
         self.log.add(LOG_ID, f"Header: {header}")
 
