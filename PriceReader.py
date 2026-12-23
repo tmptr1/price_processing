@@ -685,6 +685,7 @@ class MainWorker(QThread):
         cond = [
             SuppliersForm.setting == self.TmpPrice_1._07supplier_code,
             SuppliersForm.max_price_drop_pct > 0,
+            self.TmpPrice_1.clear_price > 0,
             self.TmpPrice_1.art_brand_07 == LastPrice.art_brand_07,
             self.TmpPrice_1.clear_price < LastPrice.price * (1 - SuppliersForm.max_price_drop_pct)
         ]
@@ -692,16 +693,18 @@ class MainWorker(QThread):
         changed_rows = sess.execute(update(self.TmpPrice_1).where(and_(*cond)).values(price_s=LastPrice.price * (1 - SuppliersForm.max_price_drop_pct))).rowcount
         lp_changed_rows = sess.execute(update(LastPrice).where(and_(*cond, LastPrice.updated_at < func.now() - text("interval '24 hour'")
                                                                     )).values(price=LastPrice.price * (1 - SuppliersForm.max_price_drop_pct),
+                                                                              diff=self.TmpPrice_1.clear_price/LastPrice.price,
                                                                             updated_at=datetime.datetime.now().strftime("%Y.%m.%d %H:%M:%S"))).rowcount
         lp_changed_increased_rows = sess.execute(update(LastPrice).where(and_(self.TmpPrice_1.art_brand_07 == LastPrice.art_brand_07, LastPrice.price < self.TmpPrice_1.clear_price)
-                                                                         ).values(price=self.TmpPrice_1.clear_price, updated_at=datetime.datetime.now().strftime("%Y.%m.%d %H:%M:%S"))).rowcount
+                                                                         ).values(price=self.TmpPrice_1.clear_price, diff=self.TmpPrice_1.clear_price/LastPrice.price,
+                                                                                  updated_at=datetime.datetime.now().strftime("%Y.%m.%d %H:%M:%S"))).rowcount
         if changed_rows:
             self.add_log(self.file_size_type, price_code, f"Строк с изменённой ценой по макс. снижению: {changed_rows}. В справочнике LP изменено: "
                          f"{lp_changed_rows + lp_changed_increased_rows} ({lp_changed_rows}, {lp_changed_increased_rows})")
 
-
         old_rows = select(1).where(LastPrice.art_brand_07==self.TmpPrice_1.art_brand_07).exists()
         new_rows = select(self.TmpPrice_1.art_brand_07, self.TmpPrice_1.clear_price).where(and_(~old_rows,
+                                                                self.TmpPrice_1._15code_optt.isnot(None),
                                                                 SuppliersForm.setting==self.TmpPrice_1._07supplier_code,
                                                                 SuppliersForm.max_price_drop_pct > 0))
         new_rows_select = select(new_rows.c.art_brand_07, new_rows.c.clear_price, func.now().label('updated_at'))

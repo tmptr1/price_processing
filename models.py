@@ -1529,6 +1529,7 @@ class LastPrice(Base):
     art_brand_07: Mapped[str_x(516)]
     price_code: Mapped[str_x(10)]
     price: Mapped[numeric]
+    diff: Mapped[real] = mapped_column(REAL, nullable=True, default=0)
     updated_at: Mapped[datetime.datetime] = mapped_column(nullable=True)
 
 class PriceSendTime(Base):
