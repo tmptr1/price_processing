@@ -26,7 +26,7 @@ warnings.filterwarnings('ignore')
 import colors
 from models import (Base1, Base1_1, Base1_2, PriceReport, Price_1, Price_1_1, Price_1_2, SupplierPriceSettings,
                     FileSettings, ColsFix, Brands, SupplierGoodsFix, ExchangeRate, SumTable, SumTable2, SumTable3, TotalPrice_1,
-                    AppSettings, RuDictionary, CommonWordExclusions, SuppliersForm, PriceCompareCatalog, PriceCompareDiscount)
+                    AppSettings, RuDictionary, CommonWordExclusions, SuppliersForm, PriceCompareCatalog, PriceCompareDiscount, LastPrice)
 # from CatalogUpdate import update_price_compare_catalog
 from CatalogUpdate import update_count_in_price_compare_catalog, update_price_in_price_compare_catalog
 import setting
@@ -395,9 +395,9 @@ class MainWorker(QThread):
                 cur_time = datetime.datetime.now()
                 # sender.send(["add", mp.current_process().name, price_code, 1, f"Обработка 1, 2, 3, 4, 14 ..."])
                 if not lite_update:
-                    self.UpdatePriceStatusTableSignal.emit(self.file_size_type, price_code, "Обработка 1, 2, 3, 5, 6 ...", False)
+                    self.UpdatePriceStatusTableSignal.emit(self.file_size_type, price_code, "Обработка 1, 2, 3, 6 ...", False)
                 else:
-                    self.UpdatePriceStatusTableSignal.emit(self.file_size_type, price_code, "Обработка 1, 2, 5 ...", False)
+                    self.UpdatePriceStatusTableSignal.emit(self.file_size_type, price_code, "Обработка 1, 2 ...", False)
 
                 # замена пустых бренд п на значение по умолчанию
                 sess.execute(update(self.TmpPrice_1).where(func.trim(self.TmpPrice_1.brand_s) == '').values(brand_s=None))
@@ -437,29 +437,21 @@ class MainWorker(QThread):
                                                                 regexp_replace(' +', ' ', 'g').
                                                                 regexp_replace('^ | $', '', 'g')))
 
-                # 05Цена
-                sess.execute(update(self.TmpPrice_1).values(_05price=self.TmpPrice_1.price_s, clear_price=self.TmpPrice_1.price_s))
-                # .where(self.TmpPrice_1._05price == None)
-
-                # для валют
-                sess.execute(update(self.TmpPrice_1).where(
-                    and_(self.TmpPrice_1.currency_s != None, ExchangeRate.code == func.upper(self.TmpPrice_1.currency_s)))
-                             .values(_05price=self.TmpPrice_1._05price * ExchangeRate.rate)) #, clear_price=self.TmpPrice_1._05price * ExchangeRate.rate))
 
                 if not lite_update:
                     # 06Кратность
                     sess.execute(update(self.TmpPrice_1).values(_06mult=self.TmpPrice_1.mult_s))  # .where(self.TmpPrice_1._06mult == None)
                     sess.execute(update(self.TmpPrice_1).where(or_(self.TmpPrice_1._06mult == None, self.TmpPrice_1._06mult < 1)).values(_06mult=1))
 
-                    self.add_log(self.file_size_type, price_code, "Обработка 1, 2, 3, 5, 6 завершена", cur_time)
+                    self.add_log(self.file_size_type, price_code, "Обработка 1, 2, 3, 6 завершена", cur_time)
                 else:
-                    self.add_log(self.file_size_type, price_code, "Обработка 1, 2, 5 завершена", cur_time)
+                    self.add_log(self.file_size_type, price_code, "Обработка 1, 2 завершена", cur_time)
 
                 cur_time = datetime.datetime.now()
                 if not lite_update:
-                    self.UpdatePriceStatusTableSignal.emit(self.file_size_type, price_code, "Обработка 4, 14, 15, 17, 20 ...", False)
+                    self.UpdatePriceStatusTableSignal.emit(self.file_size_type, price_code, "Обработка 4, 5, 14, 15, 17, 20 ...", False)
                 else:
-                    self.UpdatePriceStatusTableSignal.emit(self.file_size_type, price_code, "Обработка 4, 14, 15, 20 ...", False)
+                    self.UpdatePriceStatusTableSignal.emit(self.file_size_type, price_code, "Обработка 4, 5, 14, 15, 20 ...", False)
 
                 # исправление товаров поставщиков (01Артикул, 02Производитель, 03Наименование, 04Количество, 05Цена, 06Кратность)
                 self.suppliers_goods_compare(price_code, sett, sess)
@@ -484,6 +476,16 @@ class MainWorker(QThread):
                 #              values(_12sum=self.TmpPrice_1.count_s * self.TmpPrice_1.price_s))
                 # sess.execute(update(self.TmpPrice_1).where(self.TmpPrice_1.count_s * self.TmpPrice_1.price_s >= numeric_max).values(_12sum=numeric_max))
 
+                # 15КодТутОптТорг
+                sess.execute(update(self.TmpPrice_1).values(_15code_optt=(self.TmpPrice_1._01article+self.TmpPrice_1._14brand_filled_in).
+                                                            regexp_replace(r"\W|_", "", 'g'))) # func.upper
+
+                sess.execute(update(self.TmpPrice_1).values(clear_price=self.TmpPrice_1.price_s))
+                self.price_check(sess, price_code)
+
+                # 05Цена
+                sess.execute(update(self.TmpPrice_1).where(self.TmpPrice_1._05price == None).values(_05price=self.TmpPrice_1.price_s))
+
                 # Настройка строк: Вариант изменения цены
                 if sett.change_price_type in ("- X %", "+ X %", "- Х %", "+ Х %"):
                     percent = None
@@ -494,9 +496,6 @@ class MainWorker(QThread):
                     if percent:
                         sess.execute(update(self.TmpPrice_1).values(_05price=self.TmpPrice_1._05price * (1+percent)))
 
-                # 15КодТутОптТорг
-                sess.execute(update(self.TmpPrice_1).values(_15code_optt=(self.TmpPrice_1._01article+self.TmpPrice_1._14brand_filled_in).
-                                                            regexp_replace(r"\W|_", "", 'g'))) # func.upper
                 # Изменение цены по условиям (05Цена)
                 self.apply_discount(sess, price_code)
 
@@ -523,9 +522,9 @@ class MainWorker(QThread):
 
                 # sess.commit()  #sess.flush()
                 if not lite_update:
-                    self.add_log(self.file_size_type, price_code, "Обработка 4, 14, 15, 17, 20 завершена", cur_time)
+                    self.add_log(self.file_size_type, price_code, "Обработка 4, 5, 14, 15, 17, 20 завершена", cur_time)
                 else:
-                    self.add_log(self.file_size_type, price_code, "Обработка 4, 14, 15, 20 завершена", cur_time)
+                    self.add_log(self.file_size_type, price_code, "Обработка 4, 5, 14, 15, 20 завершена", cur_time)
 
                 if not lite_update:
                     cur_time = datetime.datetime.now()
@@ -674,6 +673,43 @@ class MainWorker(QThread):
                 # print(children_price)
                 self.total_file_count += 1
                 self.multi_calculate([file_path, children_price])
+
+
+    def price_check(self, sess, price_code):
+        max_price_drop_pct = sess.execute(select(SuppliersForm.max_price_drop_pct).where(SuppliersForm.setting == self.TmpPrice_1._07supplier_code)).scalar()
+        if max_price_drop_pct is None or max_price_drop_pct <= 0:
+            return
+        
+        sess.execute(update(self.TmpPrice_1).values(art_brand_07=func.upper(func.concat(self.TmpPrice_1._15code_optt, self.TmpPrice_1._07supplier_code))))
+
+        cond = [
+            SuppliersForm.setting == self.TmpPrice_1._07supplier_code,
+            SuppliersForm.max_price_drop_pct > 0,
+            self.TmpPrice_1.art_brand_07 == LastPrice.art_brand_07,
+            self.TmpPrice_1.clear_price < LastPrice.price * (1 - SuppliersForm.max_price_drop_pct)
+        ]
+
+        changed_rows = sess.execute(update(self.TmpPrice_1).where(and_(*cond)).values(price_s=LastPrice.price * (1 - SuppliersForm.max_price_drop_pct))).rowcount
+        lp_changed_rows = sess.execute(update(LastPrice).where(and_(*cond, LastPrice.updated_at < func.now() - text("interval '24 hour'")
+                                                                    )).values(price=LastPrice.price * (1 - SuppliersForm.max_price_drop_pct),
+                                                                            updated_at=datetime.datetime.now().strftime("%Y.%m.%d %H:%M:%S"))).rowcount
+        lp_changed_increased_rows = sess.execute(update(LastPrice).where(and_(self.TmpPrice_1.art_brand_07 == LastPrice.art_brand_07, LastPrice.price < self.TmpPrice_1.clear_price)
+                                                                         ).values(price=self.TmpPrice_1.clear_price, updated_at=datetime.datetime.now().strftime("%Y.%m.%d %H:%M:%S"))).rowcount
+        if changed_rows:
+            self.add_log(self.file_size_type, price_code, f"Строк с изменённой ценой по макс. снижению: {changed_rows}. В справочнике LP изменено: "
+                         f"{lp_changed_rows + lp_changed_increased_rows} ({lp_changed_rows}, {lp_changed_increased_rows})")
+
+
+        old_rows = select(1).where(LastPrice.art_brand_07==self.TmpPrice_1.art_brand_07).exists()
+        new_rows = select(self.TmpPrice_1.art_brand_07, self.TmpPrice_1.clear_price).where(and_(~old_rows,
+                                                                SuppliersForm.setting==self.TmpPrice_1._07supplier_code,
+                                                                SuppliersForm.max_price_drop_pct > 0))
+        new_rows_select = select(new_rows.c.art_brand_07, new_rows.c.clear_price, func.now().label('updated_at'))
+        new_rows_cnt = sess.execute(insert(LastPrice).from_select(['art_brand_07', 'price', 'updated_at'], new_rows_select)).rowcount
+
+        if new_rows_cnt:
+            self.add_log(self.file_size_type, price_code, f"Новых строк в справочнике LP: {new_rows_cnt}")
+
 
     def check_price_time(self, price_code, file_path, sess):
         '''Расчёт рабочих дней с последнего изменения прайса'''

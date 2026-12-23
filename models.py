@@ -191,6 +191,7 @@ class Price_1(Base1):
                       Index("price_1_article_name_index", "article_s", "name_s"),
                       Index("price_1_article_comp_14brand_index", "_01article_comp", "_14brand_filled_in"),
                       Index("price_1_15code_optt_index", "_15code_optt"),
+                      Index("price_1_art_brand_07_index", "art_brand_07"),
                       # Index("price_1_reg_name_index", text("lower(regexp_replace(_03name, '[^а-яА-ЯёЁ]', '', 'g'))")),
                       {"prefixes": ['UNLOGGED'],},
                       )
@@ -220,6 +221,7 @@ class Price_1(Base1):
     # _01Артикул varchar(256),
     _01article: Mapped[str_x(256)]
     _01article_comp: Mapped[str_x(256)]
+    art_brand_07: Mapped[str_x(516)]
     # _02Производитель varchar(256),
     _02brand: Mapped[str_x(256)]
     _14brand_filled_in: Mapped[str_x(256)]
@@ -259,6 +261,7 @@ class Price_1_1(Base1_1):
                       Index("price_1_1_article_name_index", "article_s", "name_s"),
                       Index("price_1_1_article_comp_14brand_index", "_01article_comp", "_14brand_filled_in"),
                       Index("price_1_1_15code_optt_index", "_15code_optt"),
+                      Index("price_1_1_art_brand_07_index", "art_brand_07"),
                       # Index("price_1_1_reg_name_index", text("lower(regexp_replace(_03name, '[^а-яА-ЯёЁ]', '', 'g'))")),
                       {"prefixes": ['UNLOGGED'], },
                       )
@@ -285,6 +288,7 @@ class Price_1_1(Base1_1):
     # _01Артикул varchar(256),
     _01article: Mapped[str_x(256)]
     _01article_comp: Mapped[str_x(256)]
+    art_brand_07: Mapped[str_x(516)]
     # _02Производитель varchar(256),
     _02brand: Mapped[str_x(256)]
     _14brand_filled_in: Mapped[str_x(256)]
@@ -324,6 +328,7 @@ class Price_1_2(Base1_2):
                       Index("price_1_2_article_name_index", "article_s", "name_s"),
                       Index("price_1_2_article_comp_14brand_index", "_01article_comp", "_14brand_filled_in"),
                       Index("price_1_2_15code_optt_index", "_15code_optt"),
+                      Index("price_1_2_art_brand_07_index", "art_brand_07"),
                       # Index("price_1_1_reg_name_index", text("lower(regexp_replace(_03name, '[^а-яА-ЯёЁ]', '', 'g'))")),
                       {"prefixes": ['UNLOGGED'], },
                       )
@@ -350,6 +355,7 @@ class Price_1_2(Base1_2):
     # _01Артикул varchar(256),
     _01article: Mapped[str_x(256)]
     _01article_comp: Mapped[str_x(256)]
+    art_brand_07: Mapped[str_x(516)]
     # _02Производитель varchar(256),
     _02brand: Mapped[str_x(256)]
     _14brand_filled_in: Mapped[str_x(256)]
@@ -1079,7 +1085,7 @@ class FinalPrice(Base3):
     __tablename__ = "final_price"
     __table_args__ = (#Index("final_price_15code_optt_index", "_15code_optt"),
                       Index("final_price_art_brand_index", "art_brand"),
-                      Index("final_price_art_brand_07_index", "art_brand_07"),
+                    #   Index("final_price_art_brand_07_index", "art_brand_07"),
                       Index("final_price_01_14_index", "_01article", "_14brand_filled_in"),
                       # Index("final_price_07_14_index", "_07supplier_code", "_14brand_filled_in"),
                       {"prefixes": ['UNLOGGED'], }, # ["TEMPORARY"],
@@ -1134,7 +1140,7 @@ class FinalPrice(Base3):
     # _15КодТутОптТорг varchar(256),
     _15code_optt: Mapped[str_x(256)]
     art_brand: Mapped[str_x(512)]
-    art_brand_07: Mapped[str_x(516)]
+    # art_brand_07: Mapped[str_x(516)]
     # _17КодУникальности varchar(500),
     _17code_unique: Mapped[str_x(256)]
     # _18КороткоеНаименование varchar(256),
@@ -1216,7 +1222,7 @@ class FinalPrice_1(Base3_1):
     __tablename__ = "final_price_1"
     __table_args__ = (#Index("final_price_15code_optt_index", "_15code_optt"),
                       Index("final_price_art_brand_index_1", "art_brand"),
-                      Index("final_price_art_brand_07_index_1", "art_brand_07"),
+                    #   Index("final_price_art_brand_07_index_1", "art_brand_07"),
                       Index("final_price_01_14_index_1", "_01article", "_14brand_filled_in"),
                       # Index("final_price_07_14_index", "_07supplier_code", "_14brand_filled_in"),
                       {"prefixes": ['UNLOGGED'], }, # ["TEMPORARY"],
@@ -1271,7 +1277,7 @@ class FinalPrice_1(Base3_1):
     # _15КодТутОптТорг varchar(256),
     _15code_optt: Mapped[str_x(256)]
     art_brand: Mapped[str_x(512)]
-    art_brand_07: Mapped[str_x(516)]
+    # art_brand_07: Mapped[str_x(516)]
     # _17КодУникальности varchar(500),
     _17code_unique: Mapped[str_x(256)]
     # _18КороткоеНаименование varchar(256),

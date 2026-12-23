@@ -890,35 +890,35 @@ class Sender(QThread):
             self.add_log(self.price_settings.buyer_price_code, f"Удалено: {self.dup_del} (Дубли)")
 
 
-    def price_check(self, sess):
-        # !! ТОЛЬКО ЕСЛИ art_brand СОЗАДЁТСЯ ДО ЭТОГО МЕТОДА !!
-        sess.execute(update(self.FinalPriceTmp).values(art_brand_07=text(
-            f"upper(concat({self.FinalPriceTmp.art_brand.__dict__['name']}, {self.FinalPriceTmp._07supplier_code.__dict__['name']}))")))
-        cond = and_(SuppliersForm.setting==self.FinalPriceTmp._07supplier_code, SuppliersForm.max_price_drop_pct > 0,
-                    self.FinalPriceTmp.art_brand_07==LastPrice.art_brand_07,
-                    self.FinalPriceTmp.price < LastPrice.price * (1 - SuppliersForm.max_price_drop_pct))
-        changed_rows = sess.execute(update(self.FinalPriceTmp).where(cond).values(price=LastPrice.price * (1 - SuppliersForm.max_price_drop_pct),
-                                                                                  price_formula=self.FinalPriceTmp.price_formula + 'last_price ')).rowcount
-        lp_changed_rows = sess.execute(update(LastPrice).where(cond).values(price=LastPrice.price * (1 - SuppliersForm.max_price_drop_pct),
-                                                                            updated_at=datetime.datetime.now().strftime("%Y.%m.%d %H:%M:%S"))).rowcount
-        if changed_rows:
-            self.add_log(self.price_settings.buyer_price_code, f"Строк с изменённой ценой по макс. снижению: {changed_rows}. В справочнике LP изменено: {lp_changed_rows}")
-        # new_rows = sess.query(self.FinalPriceTmp.art_brand_07, literal_column(f"'{self.price_settings.buyer_price_code}'"),
-        #                 self.FinalPriceTmp.price, literal_column(f"now()")
-        #                       ).where(SuppliersForm.setting==self.FinalPriceTmp._07supplier_code,
-        #             SuppliersForm.max_price_drop_pct > 0, LastPrice.price_code==self.price_settings.buyer_price_code,
-        #             self.FinalPriceTmp.art_brand_07!=LastPrice.art_brand_07)
+    # def price_check(self, sess):
+    #     # !! ТОЛЬКО ЕСЛИ art_brand СОЗАДЁТСЯ ДО ЭТОГО МЕТОДА !!
+    #     sess.execute(update(self.FinalPriceTmp).values(art_brand_07=text(
+    #         f"upper(concat({self.FinalPriceTmp.art_brand.__dict__['name']}, {self.FinalPriceTmp._07supplier_code.__dict__['name']}))")))
+    #     cond = and_(SuppliersForm.setting==self.FinalPriceTmp._07supplier_code, SuppliersForm.max_price_drop_pct > 0,
+    #                 self.FinalPriceTmp.art_brand_07==LastPrice.art_brand_07,
+    #                 self.FinalPriceTmp.price < LastPrice.price * (1 - SuppliersForm.max_price_drop_pct))
+    #     changed_rows = sess.execute(update(self.FinalPriceTmp).where(cond).values(price=LastPrice.price * (1 - SuppliersForm.max_price_drop_pct),
+    #                                                                               price_formula=self.FinalPriceTmp.price_formula + 'last_price ')).rowcount
+    #     lp_changed_rows = sess.execute(update(LastPrice).where(cond).values(price=LastPrice.price * (1 - SuppliersForm.max_price_drop_pct),
+    #                                                                         updated_at=datetime.datetime.now().strftime("%Y.%m.%d %H:%M:%S"))).rowcount
+    #     if changed_rows:
+    #         self.add_log(self.price_settings.buyer_price_code, f"Строк с изменённой ценой по макс. снижению: {changed_rows}. В справочнике LP изменено: {lp_changed_rows}")
+    #     # new_rows = sess.query(self.FinalPriceTmp.art_brand_07, literal_column(f"'{self.price_settings.buyer_price_code}'"),
+    #     #                 self.FinalPriceTmp.price, literal_column(f"now()")
+    #     #                       ).where(SuppliersForm.setting==self.FinalPriceTmp._07supplier_code,
+    #     #             SuppliersForm.max_price_drop_pct > 0, LastPrice.price_code==self.price_settings.buyer_price_code,
+    #     #             self.FinalPriceTmp.art_brand_07!=LastPrice.art_brand_07)
 
 
-        old_rows = select(1).where(LastPrice.art_brand_07==self.FinalPriceTmp.art_brand_07).exists()
-        new_rows = select(self.FinalPriceTmp.art_brand_07, self.FinalPriceTmp.price).where(and_(~old_rows,
-                                                                SuppliersForm.setting==self.FinalPriceTmp._07supplier_code,
-                                                                SuppliersForm.max_price_drop_pct > 0))
-        new_rows_select = select(new_rows.c.art_brand_07, new_rows.c.price, func.now().label('updated_at'))
-        new_rows_cnt = sess.execute(insert(LastPrice).from_select(['art_brand_07', 'price', 'updated_at'], new_rows_select)).rowcount
+    #     old_rows = select(1).where(LastPrice.art_brand_07==self.FinalPriceTmp.art_brand_07).exists()
+    #     new_rows = select(self.FinalPriceTmp.art_brand_07, self.FinalPriceTmp.price).where(and_(~old_rows,
+    #                                                             SuppliersForm.setting==self.FinalPriceTmp._07supplier_code,
+    #                                                             SuppliersForm.max_price_drop_pct > 0))
+    #     new_rows_select = select(new_rows.c.art_brand_07, new_rows.c.price, func.now().label('updated_at'))
+    #     new_rows_cnt = sess.execute(insert(LastPrice).from_select(['art_brand_07', 'price', 'updated_at'], new_rows_select)).rowcount
 
-        if new_rows_cnt:
-            self.add_log(self.price_settings.buyer_price_code, f"Новых строк в справочнике LP: {new_rows_cnt}")
+    #     if new_rows_cnt:
+    #         self.add_log(self.price_settings.buyer_price_code, f"Новых строк в справочнике LP: {new_rows_cnt}")
         # new_prices = sess.query(LastPrice).where(LastPrice.art_brand_07==self.FinalPriceTmp.art_brand_07)
         # sess.query(LastPrice).where(new_prices.exists()).delete()
         # sess.execute(insert(LastPrice).from_select(['art_brand_07', 'price_code', 'price', 'updated_at'],
