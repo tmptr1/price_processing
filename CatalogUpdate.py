@@ -918,8 +918,7 @@ class CatalogUpdate(QThread):
                     sess.execute(insert(PriceCompareTmp).from_select(cols_for_price.values(), price))
                     # set _05price
                     sess.execute(update(PriceCompareTmp).where(SupplierPriceSettings.price_code == price_code).values(
-                        _05price_protected=PriceCompareTmp.price_s * (1 + SupplierPriceSettings.for_price_compare_discount)))
-                        # _05price=PriceCompareTmp.price_s * (1 + SupplierPriceSettings.for_price_compare_discount)))
+                        _05price=PriceCompareTmp.price_s * (1 + SupplierPriceSettings.for_price_compare_discount)))
 
                     added_rows, added_rows_1, added_rows_2 = update_count_in_price_compare_catalog(sess, price_code, PriceCompareTmp)
                     self.log.add(LOG_ID, f"{price_code} Добавлено в справочник для проценок: {added_rows} ({added_rows_1} + {added_rows_2})")
