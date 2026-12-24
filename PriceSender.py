@@ -1175,7 +1175,7 @@ class Sender(QThread):
                 # id_to_del = select(self.FinalPriceTmp.id).order_by(self.FinalPriceTmp.rating.desc(),self.FinalPriceTmp.art_brand_07).offset(loaded)#.limit(limit)
                 id_to_del = select(self.FinalPriceTmp.id).order_by(self.FinalPriceTmp.price,
                                                                    self.FinalPriceTmp.supplier_customer_sales_share_pct.desc(),
-                                                                   self.FinalPriceTmp.art_brand_07).offset(loaded)
+                                                                   self.FinalPriceTmp._17code_unique).offset(loaded)
                 # result_del = list(sess.scalars(id_to_del).all())
                 # del_min_r_2 =
                 self.del_min_r = self.add_dels_in_history(sess, self.FinalPriceTmp.id.in_(id_to_del),'Лимит строк')
@@ -1228,7 +1228,7 @@ class Sender(QThread):
         loaded = 0
         while True:
             req = select(*headers.values()).order_by(self.FinalPriceTmp.price, self.FinalPriceTmp.supplier_customer_sales_share_pct.desc(),
-                                                     self.FinalPriceTmp.art_brand_07).offset(loaded).limit(limit)
+                                                     self.FinalPriceTmp._17code_unique).offset(loaded).limit(limit)
             df = pd.read_sql_query(req, sess.connection(), index_col=None)
             # df = df.sort_values(self.FinalPriceTmp.price.__dict__['name'], ascending=False)
 
