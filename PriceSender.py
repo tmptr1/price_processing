@@ -397,7 +397,7 @@ class Sender(QThread):
 
             cur_time = datetime.datetime.now()
 
-            self.price_check(sess)
+            # self.price_check(sess)
             self.set_direct_markup(sess)
 
             self.set_lot(sess)
