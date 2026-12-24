@@ -80,8 +80,8 @@ class CalculateClass(QThread):
                                                                                   func.upper(SupplierPriceSettings.works) == 'ДА'))
                         res = sess.execute(req).scalar()
                         if not res:
-                            sess.execute(update(PriceReport).where(PriceReport.price_code == price_code).
-                                         values(info_message="Нет в условиях (4.0 - Настройка прайсов)",
+                            sess.execute(update(PriceReport).where(PriceReport.price_code == price_code
+                                                    ).values(info_message="Нет в условиях (4.0 - Настройка прайсов)",
                                                 updated_at_2_step=datetime.datetime.now().strftime("%Y.%m.%d %H:%M:%S")))
                             continue
 
@@ -202,7 +202,8 @@ class CalculateClass(QThread):
                                   TotalPrice_1.count_s, TotalPrice_1.price_s, TotalPrice_1.currency_s, TotalPrice_1.mult_s,
                                   TotalPrice_1.notice_s, TotalPrice_1._01article, TotalPrice_1._01article_comp,
                                   TotalPrice_1._02brand, TotalPrice_1._14brand_filled_in, TotalPrice_1._03name,
-                                  TotalPrice_1._04count, TotalPrice_1._05price, TotalPrice_1.clear_price, TotalPrice_1._06mult,
+                                  TotalPrice_1._04count, TotalPrice_1._05price, TotalPrice_1._05price_protected, 
+                                  TotalPrice_1.clear_price, TotalPrice_1._06mult,
                                   TotalPrice_1._15code_optt, TotalPrice_1._07supplier_code, TotalPrice_1._20exclude,
                                   TotalPrice_1._13grad, TotalPrice_1._17code_unique,
                                   TotalPrice_1.tnved, TotalPrice_1.okpd2, TotalPrice_1.ref]
@@ -214,8 +215,9 @@ class CalculateClass(QThread):
                 # Удаление по первому условию
                 del_art = sess.query(self.TmpPrice_2).where(or_(self.TmpPrice_2._01article == None, self.TmpPrice_2._01article == '')).delete()
                 del_brand = sess.query(self.TmpPrice_2).where(self.TmpPrice_2._14brand_filled_in == None).delete()
-                del_price = sess.query(self.TmpPrice_2).where(or_(self.TmpPrice_2._05price <= 0, self.TmpPrice_2._05price == None)).delete()
-                del_count = sess.query(self.TmpPrice_2).where(or_(self.TmpPrice_2._04count == None, self.TmpPrice_2._05price <= 0)).delete()
+                # del_price = sess.query(self.TmpPrice_2).where(or_(self.TmpPrice_2._05price <= 0, self.TmpPrice_2._05price == None)).delete()
+                del_price = sess.query(self.TmpPrice_2).where(or_(self.TmpPrice_2._05price_protected <= 0, self.TmpPrice_2._05price_protected == None)).delete()
+                del_count = sess.query(self.TmpPrice_2).where(self.TmpPrice_2._04count == None).delete()
                 del_20 = sess.query(self.TmpPrice_2).where(self.TmpPrice_2._20exclude != None).delete()
                 del_positions_1 = del_art + del_brand + del_price + del_count + del_20
 
@@ -307,7 +309,8 @@ class CalculateClass(QThread):
                                   self.TmpPrice_2.currency_s, self.TmpPrice_2.mult_s, self.TmpPrice_2.notice_s,
                                   self.TmpPrice_2._01article, self.TmpPrice_2._01article_comp, self.TmpPrice_2._02brand,
                                   self.TmpPrice_2._03name, self.TmpPrice_2._04count, self.TmpPrice_2._05price,
-                                  self.TmpPrice_2.clear_price, self.TmpPrice_2._06mult, self.TmpPrice_2._07supplier_code,
+                                  self.TmpPrice_2._05price_protected, self.TmpPrice_2.clear_price, 
+                                  self.TmpPrice_2._06mult, self.TmpPrice_2._07supplier_code,
                                   self.TmpPrice_2._09code_supl_goods, self.TmpPrice_2.alternative_article,
                                   self.TmpPrice_2._13grad, self.TmpPrice_2._14brand_filled_in, self.TmpPrice_2._15code_optt,
                                   self.TmpPrice_2._17code_unique, self.TmpPrice_2._20exclude,
@@ -362,33 +365,33 @@ class CalculateClass(QThread):
             self.cur_file_count += 1
             self.SetProgressBarValue.emit(self.cur_file_count, self.total_file_count) # +1
 
-    def del_duples(self, sess):
-        # D для всех дублей
-        duples = select(self.TmpPrice_2._15code_optt).group_by(self.TmpPrice_2._15code_optt).having(func.count(self.TmpPrice_2.id) > 1)
-        sess.execute(update(self.TmpPrice_2).where(self.TmpPrice_2._15code_optt==duples.c._15code_optt).values(_20exclude='D'))
+    # def del_duples(self, sess):
+    #     # D для всех дублей
+    #     duples = select(self.TmpPrice_2._15code_optt).group_by(self.TmpPrice_2._15code_optt).having(func.count(self.TmpPrice_2.id) > 1)
+    #     sess.execute(update(self.TmpPrice_2).where(self.TmpPrice_2._15code_optt==duples.c._15code_optt).values(_20exclude='D'))
 
-        # D1 не с мин. ценой среди D
-        min_p_table = (select(self.TmpPrice_2._15code_optt, func.min(self.TmpPrice_2._05price).label('min_p')).
-                       where(self.TmpPrice_2._20exclude=='D').group_by(self.TmpPrice_2._15code_optt))
-        sess.execute(update(self.TmpPrice_2).where(and_(self.TmpPrice_2._15code_optt==min_p_table.c._15code_optt,
-                                                   self.TmpPrice_2._05price==min_p_table.c.min_p)).values(_20exclude='D1'))
+    #     # D1 не с мин. ценой среди D
+    #     min_p_table = (select(self.TmpPrice_2._15code_optt, func.min(self.TmpPrice_2._05price).label('min_p')).
+    #                    where(self.TmpPrice_2._20exclude=='D').group_by(self.TmpPrice_2._15code_optt))
+    #     sess.execute(update(self.TmpPrice_2).where(and_(self.TmpPrice_2._15code_optt==min_p_table.c._15code_optt,
+    #                                                self.TmpPrice_2._05price==min_p_table.c.min_p)).values(_20exclude='D1'))
 
-        # D2 не с макс. кол-вом среди D1
-        max_c_table = (select(self.TmpPrice_2._15code_optt, func.max(self.TmpPrice_2._04count).label('max_c')).where(self.TmpPrice_2._20exclude == 'D1').
-                       group_by(self.TmpPrice_2._15code_optt))
-        sess.execute(update(self.TmpPrice_2).where(and_(self.TmpPrice_2._15code_optt==max_c_table.c._15code_optt,
-                                                   self.TmpPrice_2._04count==max_c_table.c.max_c)).values(_20exclude='D2'))
+    #     # D2 не с макс. кол-вом среди D1
+    #     max_c_table = (select(self.TmpPrice_2._15code_optt, func.max(self.TmpPrice_2._04count).label('max_c')).where(self.TmpPrice_2._20exclude == 'D1').
+    #                    group_by(self.TmpPrice_2._15code_optt))
+    #     sess.execute(update(self.TmpPrice_2).where(and_(self.TmpPrice_2._15code_optt==max_c_table.c._15code_optt,
+    #                                                self.TmpPrice_2._04count==max_c_table.c.max_c)).values(_20exclude='D2'))
 
-        # D3 не с макс. id среди D2
-        max_id_table = (select(self.TmpPrice_2._15code_optt, func.max(self.TmpPrice_2.id).label('max_id')).where(self.TmpPrice_2._20exclude == 'D2').
-                        group_by(self.TmpPrice_2._15code_optt))
-        sess.execute(update(self.TmpPrice_2).where(self.TmpPrice_2.id==max_id_table.c.max_id).values(_20exclude='D3'))
+    #     # D3 не с макс. id среди D2
+    #     max_id_table = (select(self.TmpPrice_2._15code_optt, func.max(self.TmpPrice_2.id).label('max_id')).where(self.TmpPrice_2._20exclude == 'D2').
+    #                     group_by(self.TmpPrice_2._15code_optt))
+    #     sess.execute(update(self.TmpPrice_2).where(self.TmpPrice_2.id==max_id_table.c.max_id).values(_20exclude='D3'))
 
 
-        sess.execute(update(self.TmpPrice_2).where(self.TmpPrice_2._20exclude=='D3').values(_20exclude=None))
-        dup_del = sess.query(self.TmpPrice_2).where(self.TmpPrice_2._20exclude != None).delete()
+    #     sess.execute(update(self.TmpPrice_2).where(self.TmpPrice_2._20exclude=='D3').values(_20exclude=None))
+    #     dup_del = sess.query(self.TmpPrice_2).where(self.TmpPrice_2._20exclude != None).delete()
 
-        return dup_del
+    #     return dup_del
 
 
     def set_mult(self, sess, price_code):
@@ -417,12 +420,12 @@ class CalculateClass(QThread):
 
             mult_conds = [
                 (max_lot == 0, self.TmpPrice_2._06mult),
-                (and_(max_lot > self.TmpPrice_2._05price * self.TmpPrice_2._04count,
+                (and_(max_lot > self.TmpPrice_2._05price_protected * self.TmpPrice_2._04count,
                       self.TmpPrice_2._04count > 0), self.TmpPrice_2._04count)
             ]
             sess.execute(update(self.TmpPrice_2).where(SuppliersForm.setting == price_code
                                            ).values(_06mult_new=case(*mult_conds, else_=func.ceil(
-                func.greatest(self.TmpPrice_2._06mult, max_lot / self.TmpPrice_2._05price)))))
+                func.greatest(self.TmpPrice_2._06mult, max_lot / self.TmpPrice_2._05price_protected)))))
 
             # 2 step
             m_count = sess.execute(
@@ -447,13 +450,13 @@ class CalculateClass(QThread):
             #     select(SuppliersForm.supplier_min_lot_int).where(SuppliersForm.setting == tbl._07supplier_code)).scalar()
             mult_conds = [
                 (SuppliersForm.supplier_min_lot_int == 0, self.TmpPrice_2._06mult),
-                (and_(SuppliersForm.supplier_min_lot_int > self.TmpPrice_2._05price * self.TmpPrice_2._04count,
+                (and_(SuppliersForm.supplier_min_lot_int > self.TmpPrice_2._05price_protected * self.TmpPrice_2._04count,
                       self.TmpPrice_2._04count > 0), self.TmpPrice_2._04count)
             ]
 
             sess.execute(update(self.TmpPrice_2).where(SuppliersForm.setting == price_code
                                            ).values(_06mult_new=case(*mult_conds, else_=func.ceil(
-                func.greatest(self.TmpPrice_2._06mult, SuppliersForm.supplier_min_lot_int / self.TmpPrice_2._05price)))))
+                func.greatest(self.TmpPrice_2._06mult, SuppliersForm.supplier_min_lot_int / self.TmpPrice_2._05price_protected)))))
 
             # 2 step
             m_count = sess.execute(
@@ -520,12 +523,12 @@ class CalculateClass(QThread):
 
 
         price_plus_cond = [
-            (and_(self.TmpPrice_2.markup_holidays > self.TmpPrice_2._05price * self.TmpPrice_2._04count,
+            (and_(self.TmpPrice_2.markup_holidays > self.TmpPrice_2._05price_protected * self.TmpPrice_2._04count,
                  self.TmpPrice_2._04count > 0),
                 self.TmpPrice_2.markup_holidays / self.TmpPrice_2._04count
              )
         ]
-        sess.execute(update(self.TmpPrice_2).values(_05price_plus=case(*price_plus_cond, else_=self.TmpPrice_2._05price)))
+        sess.execute(update(self.TmpPrice_2).values(_05price_plus=case(*price_plus_cond, else_=self.TmpPrice_2._05price_protected)))
         # sess.execute(update(self.TmpPrice_2).where(and_(self.TmpPrice_2.markup_holidays > self.TmpPrice_2._05price * self.TmpPrice_2._04count,
         #          self.TmpPrice_2._04count > 0)).values(_05price_plus=self.TmpPrice_2.markup_holidays / self.TmpPrice_2._04count))
         # sess.execute(update(self.TmpPrice_2).where(self.TmpPrice_2._05price_plus == None).values(_05price_plus=self.TmpPrice_2._05price))
@@ -581,7 +584,8 @@ class CalculateClass(QThread):
                                            "Наименование поставщика",
                                            "Количество поставщика", "Цена поставщика", "Кратность поставщика",
                                            "Примечание поставщика", "01Артикул", "02Производитель",
-                                           "03Наименование", "05Цена", "Чистая цена", "06Кратность-", "07Код поставщика",
+                                           "03Наименование", "05Цена", "Защищённая цена", "Чистая цена", 
+                                           "06Кратность-", "07Код поставщика",
                                            "09Код + Поставщик + Товар", "Альтернативный артикул",
                                            "13Градация", "14Производитель заполнен", "15КодТутОптТорг",
                                            "17КодУникальности",
@@ -601,7 +605,8 @@ class CalculateClass(QThread):
                 req = select(self.TmpPrice_2.key1_s, self.TmpPrice_2.article_s, self.TmpPrice_2.brand_s, self.TmpPrice_2.name_s,
                                   self.TmpPrice_2.count_s, self.TmpPrice_2.price_s, self.TmpPrice_2.mult_s, self.TmpPrice_2.notice_s,
                                   self.TmpPrice_2._01article, self.TmpPrice_2._02brand, self.TmpPrice_2._03name,
-                                  self.TmpPrice_2._05price, self.TmpPrice_2.clear_price, self.TmpPrice_2._06mult, self.TmpPrice_2._07supplier_code,
+                                  self.TmpPrice_2._05price, self.TmpPrice_2._05price_protected, self.TmpPrice_2.clear_price, 
+                                  self.TmpPrice_2._06mult, self.TmpPrice_2._07supplier_code,
                                   self.TmpPrice_2._09code_supl_goods, self.TmpPrice_2.alternative_article,
                                   self.TmpPrice_2._13grad, self.TmpPrice_2._14brand_filled_in, self.TmpPrice_2._15code_optt,
                                   self.TmpPrice_2._17code_unique, self.TmpPrice_2._20exclude,
@@ -610,8 +615,8 @@ class CalculateClass(QThread):
                                   self.TmpPrice_2.grad_step, self.TmpPrice_2.wh_step,  self.TmpPrice_2.access_pp,
                                   self.TmpPrice_2.offers_wh, self.TmpPrice_2.price_b, self.TmpPrice_2.count,
                                   self.TmpPrice_2._06mult_new, self.TmpPrice_2.mult_less, self.TmpPrice_2._05price_plus,
-                                  self.TmpPrice_2.buy_count, self.TmpPrice_2.unload_percent, self.TmpPrice_2.min_price, self.TmpPrice_2.min_supplier)\
-                    .order_by(self.TmpPrice_2.id).offset(loaded).limit(limit)
+                                  self.TmpPrice_2.buy_count, self.TmpPrice_2.unload_percent, self.TmpPrice_2.min_price, self.TmpPrice_2.min_supplier
+                                ).order_by(self.TmpPrice_2.id).offset(loaded).limit(limit)
                 df = pd.read_sql_query(req, sess.connection(), index_col=None)
                 df_len = len(df)
 

@@ -91,6 +91,9 @@ class CatalogUpdate(QThread):
 
 
                 # with session() as sess:
+
+                    # return
+
                     # self.update_price_compare_discount(sess)
                     # price_conditions = [(func.upper(TotalPrice_2.currency_s) == ExchangeRate.code,
                     #                      TotalPrice_2.price_s * ExchangeRate.rate * (1 + cast(func.regexp_replace(ColsFix.set, ',', '.'), Numeric(12, 2))))]
@@ -342,74 +345,77 @@ class CatalogUpdate(QThread):
                 sess.query(CatalogUpdateTime).where(CatalogUpdateTime.catalog_name == 'Курс валют').delete()
                 sess.add(CatalogUpdateTime(catalog_name='Курс валют', updated_at=now.strftime("%Y-%m-%d %H:%M:%S")))
 
-                sess.execute(update(TotalPrice_1).where(and_(TotalPrice_1.currency_s != None,
-                                                             ExchangeRate.code == func.upper(TotalPrice_1.currency_s)))
-                             .values(_05price=TotalPrice_1.price_s * ExchangeRate.rate))
-                sess.execute(update(TotalPrice_2).where(and_(TotalPrice_2.currency_s != None,
-                                                             ExchangeRate.code == func.upper(TotalPrice_2.currency_s)))
-                             .values(_05price=TotalPrice_2.price_s * ExchangeRate.rate))
+                # sess.execute(update(TotalPrice_1).where(and_(TotalPrice_1.currency_s != None,
+                #                                              ExchangeRate.code == func.upper(TotalPrice_1.currency_s)))
+                #              .values(_05price=TotalPrice_1.price_s * ExchangeRate.rate,
+                #                      _05price_protected=TotalPrice_1.price_s * ExchangeRate.rate))
+                # sess.execute(update(TotalPrice_2).where(and_(TotalPrice_2.currency_s != None,
+                #                                              ExchangeRate.code == func.upper(TotalPrice_2.currency_s)))
+                #              .values(_05price_protected=TotalPrice_2.price_s * ExchangeRate.rate))
 
-                # discounts = sess.execute(select(ColsFix).where(ColsFix.col_change.in_(['05Цена', 'Цена поставщика']))).scalars().all()
+                # # discounts = sess.execute(select(ColsFix).where(ColsFix.col_change.in_(['05Цена', 'Цена поставщика']))).scalars().all()
 
-                # for dscnt in discounts:
-                #     # if not isinstance(dscnt.set, (float, int)):
-                #     #     continue
-                #     add = (1 + float(str(dscnt.set).replace(',', '.')))
-                #     print(dscnt.set, add, dscnt.col_change, dscnt.find, dscnt.price_code)
-                #     sess.execute(update(TotalPrice_1).where(and_(TotalPrice_1._07supplier_code == dscnt.price_code,
-                #                                                  TotalPrice_1.currency_s != None,
-                #                                                  TotalPrice_1._14brand_filled_in == dscnt.find)).values(
-                #         _05price=TotalPrice_1._05price * add))
-                #         # {price_cols[dscnt.col_change].__dict__['name']: price_cols[dscnt.col_change] * (1 + float(dscnt.set))})) # price_cols[dscnt.col_change]
-                #
-                #     sess.execute(update(TotalPrice_2).where(and_(TotalPrice_2._07supplier_code == dscnt.price_code,
-                #                                                  TotalPrice_2.currency_s != None,
-                #                                                  TotalPrice_2._14brand_filled_in == dscnt.find)).values(
-                #         _05price=TotalPrice_2._05price * add))
+                # # for dscnt in discounts:
+                # #     # if not isinstance(dscnt.set, (float, int)):
+                # #     #     continue
+                # #     add = (1 + float(str(dscnt.set).replace(',', '.')))
+                # #     print(dscnt.set, add, dscnt.col_change, dscnt.find, dscnt.price_code)
+                # #     sess.execute(update(TotalPrice_1).where(and_(TotalPrice_1._07supplier_code == dscnt.price_code,
+                # #                                                  TotalPrice_1.currency_s != None,
+                # #                                                  TotalPrice_1._14brand_filled_in == dscnt.find)).values(
+                # #         _05price=TotalPrice_1._05price * add))
+                # #         # {price_cols[dscnt.col_change].__dict__['name']: price_cols[dscnt.col_change] * (1 + float(dscnt.set))})) # price_cols[dscnt.col_change]
+                # #
+                # #     sess.execute(update(TotalPrice_2).where(and_(TotalPrice_2._07supplier_code == dscnt.price_code,
+                # #                                                  TotalPrice_2.currency_s != None,
+                # #                                                  TotalPrice_2._14brand_filled_in == dscnt.find)).values(
+                # #         _05price=TotalPrice_2._05price * add))
 
-                # currency_s != None
-                sess.execute(update(TotalPrice_1).where(and_(TotalPrice_1.currency_s != None, ColsFix.col_change == '05Цена',
-                                                             ColsFix.col_find.in_(['Производитель поставщика', '14Производитель заполнен']),
-                                                             TotalPrice_1._07supplier_code == ColsFix.price_code,
-                                                             TotalPrice_1._14brand_filled_in == ColsFix.find,
-                                                             ColsFix.find != None)).values(
-                    _05price=TotalPrice_1._05price * (1 + cast(func.regexp_replace(ColsFix.set, ',', '.'), Numeric(12, 2)))))
-                # {price_cols[dscnt.col_change].__dict__['name']: price_cols[dscnt.col_change] * (1 + float(dscnt.set))})) # price_cols[dscnt.col_change]
-                sess.execute(update(TotalPrice_2).where(and_(TotalPrice_2.currency_s != None, ColsFix.col_change == '05Цена',
-                                                             ColsFix.col_find.in_(['Производитель поставщика', '14Производитель заполнен']),
-                                                             TotalPrice_2._07supplier_code == ColsFix.price_code,
-                                                             TotalPrice_2._14brand_filled_in == ColsFix.find,
-                                                             ColsFix.find != None)).values(
-                    _05price=TotalPrice_2._05price * (1 + cast(func.regexp_replace(ColsFix.set, ',', '.'), Numeric(12, 2)))))
-                        # {price_cols2[dscnt.col_change].__dict__['name']: price_cols2[dscnt.col_change] * (1 + float(dscnt.set))})) # price_cols2[dscnt.col_change]
+                # # currency_s != None
+                # sess.execute(update(TotalPrice_1).where(and_(TotalPrice_1.currency_s != None, ColsFix.col_change == '05Цена',
+                #                                              ColsFix.col_find.in_(['Производитель поставщика', '14Производитель заполнен']),
+                #                                              TotalPrice_1._07supplier_code == ColsFix.price_code,
+                #                                              TotalPrice_1._14brand_filled_in == ColsFix.find,
+                #                                              ColsFix.find != None)).values(
+                #     _05price=TotalPrice_1._05price * (1 + cast(func.regexp_replace(ColsFix.set, ',', '.'), Numeric(12, 2))),
+                #     _05price_protected=TotalPrice_1._05price_protected * (1 + cast(func.regexp_replace(ColsFix.set, ',', '.'), Numeric(12, 2)))))
+                # # {price_cols[dscnt.col_change].__dict__['name']: price_cols[dscnt.col_change] * (1 + float(dscnt.set))})) # price_cols[dscnt.col_change]
+                # sess.execute(update(TotalPrice_2).where(and_(TotalPrice_2.currency_s != None, ColsFix.col_change == '05Цена',
+                #                                              ColsFix.col_find.in_(['Производитель поставщика', '14Производитель заполнен']),
+                #                                              TotalPrice_2._07supplier_code == ColsFix.price_code,
+                #                                              TotalPrice_2._14brand_filled_in == ColsFix.find,
+                #                                              ColsFix.find != None)).values(
+                #     _05price_protected=TotalPrice_2._05price_protected * (1 + cast(func.regexp_replace(ColsFix.set, ',', '.'), Numeric(12, 2)))))
+                #         # {price_cols2[dscnt.col_change].__dict__['name']: price_cols2[dscnt.col_change] * (1 + float(dscnt.set))})) # price_cols2[dscnt.col_change]
 
-                # req = update(TotalPrice_1).where(and_(ColsFix.price_code == TotalPrice_1._07supplier_code, ColsFix.col_find == '15КодТутОптТорг',
-                #          ColsFix.col_change == '05Цена', TotalPrice_1._15code_optt == ColsFix.find)
-                #     ).values(_05price=TotalPrice_1._05price * (
-                #             1 + cast(ColsFix.set.regexp_replace(',', '.', 'g'), Numeric(12, 2))))
-                # sess.execute(req)
+                # # req = update(TotalPrice_1).where(and_(ColsFix.price_code == TotalPrice_1._07supplier_code, ColsFix.col_find == '15КодТутОптТорг',
+                # #          ColsFix.col_change == '05Цена', TotalPrice_1._15code_optt == ColsFix.find)
+                # #     ).values(_05price=TotalPrice_1._05price * (
+                # #             1 + cast(ColsFix.set.regexp_replace(',', '.', 'g'), Numeric(12, 2))))
+                # # sess.execute(req)
 
-                # req = update(TotalPrice_2).where(and_(ColsFix.price_code == TotalPrice_2._07supplier_code, ColsFix.col_find == '15КодТутОптТорг',
-                #          ColsFix.col_change == 'Цена поставщика', TotalPrice_2._15code_optt == ColsFix.find)
-                #     ).values(price_s=TotalPrice_2.price_s * (
-                #             1 + cast(ColsFix.set.regexp_replace(',', '.', 'g'), Numeric(12, 2))))
-                # sess.execute(req)
+                # # req = update(TotalPrice_2).where(and_(ColsFix.price_code == TotalPrice_2._07supplier_code, ColsFix.col_find == '15КодТутОптТорг',
+                # #          ColsFix.col_change == 'Цена поставщика', TotalPrice_2._15code_optt == ColsFix.find)
+                # #     ).values(price_s=TotalPrice_2.price_s * (
+                # #             1 + cast(ColsFix.set.regexp_replace(',', '.', 'g'), Numeric(12, 2))))
+                # # sess.execute(req)
 
 
-                # sess.execute(update(TotalPrice_2).where(TotalPrice_2.currency_s != None).values(_05price_plus=None))
-                conditions = [(and_(TotalPrice_2._04count > 0,
-                                    TotalPrice_2.markup_holidays > TotalPrice_2._05price * TotalPrice_2._04count),
-                               TotalPrice_2.markup_holidays / TotalPrice_2._04count)]
-                sess.execute(update(TotalPrice_2).where(TotalPrice_2.currency_s != None).
-                        values(_05price_plus=case(*conditions, else_=TotalPrice_2._05price)))
+                # # sess.execute(update(TotalPrice_2).where(TotalPrice_2.currency_s != None).values(_05price_plus=None))
+                # conditions = [(and_(TotalPrice_2._04count > 0,
+                #                     TotalPrice_2.markup_holidays > TotalPrice_2._05price_protected * TotalPrice_2._04count),
+                #                TotalPrice_2.markup_holidays / TotalPrice_2._04count)]
+                # sess.execute(update(TotalPrice_2).where(TotalPrice_2.currency_s != None).
+                #         values(_05price_plus=case(*conditions, else_=TotalPrice_2._05price_protected)))
 
-                # sess.execute(update(TotalPrice_2).where(TotalPrice_2._05price_plus == None).values(_05price_plus=TotalPrice_2._05price))
-                # для пересчёта прайсов, где указана валюта
-                # prices_with_curr = sess.execute(select(distinct(TotalPrice_1._07supplier_code)).
-                #                                 where(TotalPrice_1.currency_s != None)).scalars().all()
-                # sess.query(TotalPrice_2).where(TotalPrice_2._07supplier_code.in_(prices_with_curr)).delete()
-                # sess.execute(update(PriceReport).where(PriceReport.price_code.in_(prices_with_curr)).values(updated_at_2_step=None))
+                # # sess.execute(update(TotalPrice_2).where(TotalPrice_2._05price_plus == None).values(_05price_plus=TotalPrice_2._05price))
+                # # для пересчёта прайсов, где указана валюта
+                # # prices_with_curr = sess.execute(select(distinct(TotalPrice_1._07supplier_code)).
+                # #                                 where(TotalPrice_1.currency_s != None)).scalars().all()
+                # # sess.query(TotalPrice_2).where(TotalPrice_2._07supplier_code.in_(prices_with_curr)).delete()
+                # # sess.execute(update(PriceReport).where(PriceReport.price_code.in_(prices_with_curr)).values(updated_at_2_step=None))
 
+                self.prices_update(sess)
                 sess.commit()
 
                 self.log.add(LOG_ID, "Курс валют обновлён", f"<span style='color:{colors.green_log_color};font-weight:bold;'>Курс валют</span> обновлён")
@@ -755,54 +761,7 @@ class CatalogUpdate(QThread):
                              f"<span style='color:{colors.green_log_color};font-weight:bold;'>{base_name}</span> обновлён "
                              f"[{str(datetime.datetime.now() - cur_time)[:7]}]")
 
-
-                # Обновление цен по ИсправНомПоУсл (для всех currency_s)
-                cur_time = datetime.datetime.now()
-                # price_conditions = [(and_(TotalPrice_2.currency_s != None, func.upper(TotalPrice_2.currency_s) == ExchangeRate.code),
-                #                     TotalPrice_2.price_s * ExchangeRate.rate *
-                #                      (1 + cast(func.regexp_replace(ColsFix.set, ',', '.'), Numeric(12, 2)))),]
-                # sess.execute(update(TotalPrice_2).where(and_(ColsFix.col_change == '05Цена', ColsFix.col_find.in_(
-                #     ['Производитель поставщика', '14Производитель заполнен']),
-                #                                              TotalPrice_2._07supplier_code == ColsFix.price_code,
-                #                                              TotalPrice_2._14brand_filled_in == ColsFix.find,
-                #                                              ColsFix.find != None)).values(
-                #     _05price=case(*price_conditions, else_=TotalPrice_2.price_s * (1 + cast(func.regexp_replace(ColsFix.set, ',', '.'), Numeric(12, 2)))),
-                #     _05price_plus=None))
-
-                # currency_s != None
-                sess.execute(update(TotalPrice_2).where(and_(ColsFix.col_change == '05Цена', ColsFix.col_find.in_(
-                    ['Производитель поставщика', '14Производитель заполнен']),
-                                                             TotalPrice_2._07supplier_code == ColsFix.price_code,
-                                                             TotalPrice_2._14brand_filled_in == ColsFix.find,
-                                                             ColsFix.find != None, TotalPrice_2.currency_s != None,
-                                                             func.upper(TotalPrice_2.currency_s) == ExchangeRate.code)).values(
-                    _05price=TotalPrice_2.price_s * ExchangeRate.rate * (1 + cast(func.regexp_replace(ColsFix.set, ',', '.'), Numeric(12, 2))),
-                    _05price_plus=None))
-
-                # currency_s == None
-                sess.execute(update(TotalPrice_2).where(and_(ColsFix.col_change == '05Цена', ColsFix.col_find.in_(
-                    ['Производитель поставщика', '14Производитель заполнен']),
-                                                             TotalPrice_2._07supplier_code == ColsFix.price_code,
-                                                             TotalPrice_2._14brand_filled_in == ColsFix.find,
-                                                             ColsFix.find != None,
-                                                             TotalPrice_2.currency_s == None, )).values(
-                    _05price=TotalPrice_2.price_s * (1 + cast(func.regexp_replace(ColsFix.set, ',', '.'), Numeric(12, 2))),
-                    _05price_plus=None))
-
-                req = update(TotalPrice_2).where(
-                    and_(ColsFix.price_code == TotalPrice_2._07supplier_code, ColsFix.col_find == '15КодТутОптТорг',
-                         ColsFix.col_change == '05Цена', TotalPrice_2._15code_optt == ColsFix.find)
-                    ).values(_05price=TotalPrice_2._05price * (
-                            1 + cast(ColsFix.set.regexp_replace(',', '.', 'g'), Numeric(12, 2))),
-                             _05price_plus=None)
-                sess.execute(req)
-
-                conditions = [(and_(TotalPrice_2._04count > 0,
-                                    TotalPrice_2.markup_holidays > TotalPrice_2._05price * TotalPrice_2._04count),
-                               TotalPrice_2.markup_holidays / TotalPrice_2._04count)]
-                sess.execute(update(TotalPrice_2).where(TotalPrice_2._05price_plus == None).
-                        values(_05price_plus=case(*conditions, else_=TotalPrice_2._05price)))
-                self.log.add(LOG_ID, f"05price - done [{str(datetime.datetime.now() - cur_time)[:7]}]")
+                self.prices_update(sess)
                 sess.commit()
 
         except (OperationalError, UnboundExecutionError) as db_ex:
@@ -811,6 +770,118 @@ class CatalogUpdate(QThread):
             ex_text = traceback.format_exc()
             self.log.error(LOG_ID, f"update_price_settings_catalog_4_0 Error", ex_text)
 
+    def prices_update(self, sess):
+        # Обновление цен по ИсправНомПоУсл (для всех currency_s)
+        self.log.add(LOG_ID, f"price updating...")
+        cur_time = datetime.datetime.now()
+        # price_conditions = [(and_(TotalPrice_2.currency_s != None, func.upper(TotalPrice_2.currency_s) == ExchangeRate.code),
+        #                     TotalPrice_2.price_s * ExchangeRate.rate *
+        #                      (1 + cast(func.regexp_replace(ColsFix.set, ',', '.'), Numeric(12, 2)))),]
+        # sess.execute(update(TotalPrice_2).where(and_(ColsFix.col_change == '05Цена', ColsFix.col_find.in_(
+        #     ['Производитель поставщика', '14Производитель заполнен']),
+        #                                              TotalPrice_2._07supplier_code == ColsFix.price_code,
+        #                                              TotalPrice_2._14brand_filled_in == ColsFix.find,
+        #                                              ColsFix.find != None)).values(
+        #     _05price=case(*price_conditions, else_=TotalPrice_2.price_s * (1 + cast(func.regexp_replace(ColsFix.set, ',', '.'), Numeric(12, 2)))),
+        #     _05price_plus=None))
+
+
+        sess.execute(update(TotalPrice_2).where(or_(
+            and_(ColsFix.col_change == '05Цена', ColsFix.col_find.in_(
+                ['Производитель поставщика', '14Производитель заполнен']), 
+                TotalPrice_2._07supplier_code == ColsFix.price_code,
+                TotalPrice_2._14brand_filled_in == ColsFix.find),
+            and_(ColsFix.price_code == TotalPrice_2._07supplier_code, ColsFix.col_find == '15КодТутОптТорг',
+                    ColsFix.col_change == '05Цена', TotalPrice_2._15code_optt == ColsFix.find)
+                )).values(_05price_plus=None))
+
+        sess.execute(update(TotalPrice_2).where(TotalPrice_2._05price_plus==None
+                        ).values(_05price=TotalPrice_2.clear_price, _05price_protected=TotalPrice_2.clear_price))
+
+        # расчёт валюты
+        sess.execute(update(TotalPrice_2).where(and_(TotalPrice_2._05price_plus==None, TotalPrice_2.currency_s != None,
+                                        func.upper(TotalPrice_2.currency_s) == ExchangeRate.code)).values(
+                _05price=TotalPrice_2._05price * ExchangeRate.rate,
+                _05price_protected=TotalPrice_2._05price_protected * ExchangeRate.rate))
+        # Защита цены
+        sess.execute(update(TotalPrice_2).where(and_(SuppliersForm.setting == TotalPrice_2._07supplier_code, 
+                SuppliersForm.max_price_drop_pct > 0, TotalPrice_2._05price_plus==None,
+                LastPrice.art_brand_07 == func.upper(func.concat(TotalPrice_2._15code_optt, TotalPrice_2._07supplier_code)),
+                TotalPrice_2._05price_protected < LastPrice.price * (1 - SuppliersForm.max_price_drop_pct)
+                )).values(_05price_protected=LastPrice.price * (1 - SuppliersForm.max_price_drop_pct)))
+
+        # Настройка строк: Вариант изменения цены
+        results = (sess.query(distinct(FileSettings.price_code), 
+                                FileSettings.change_price_type,
+                                FileSettings.change_price_val
+                ).where(FileSettings.change_price_type.in_(("- X %", "+ X %", "- Х %", "+ Х %"))).all())
+
+        for code, change_type, val in results:
+            try:
+                # Берём первый символ (знак) из change_type и добавляем значение
+                sign = change_type[0]
+                percent_val = float(f"{sign}{val}")
+                # settings_with_percent[code] = percent_val
+                sess.execute(update(TotalPrice_2).where(and_(TotalPrice_2._05price_plus==None, 
+                                                            TotalPrice_2._07supplier_code == code)
+                                        ).values(_05price=TotalPrice_2._05price * (1 + percent_val),
+                                _05price_protected=TotalPrice_2._05price_protected * (1 + percent_val)))
+            except (ValueError, TypeError):
+                # Пропускаем некорректные значения
+                continue
+
+        
+        # sess.execute(update(TotalPrice_2).where(and_(ColsFix.col_change == '05Цена', ColsFix.col_find.in_(
+        #     ['Производитель поставщика', '14Производитель заполнен']),
+        #                                              TotalPrice_2._07supplier_code == ColsFix.price_code,
+        #                                              TotalPrice_2._14brand_filled_in == ColsFix.find,
+        #                                              ColsFix.find != None, TotalPrice_2.currency_s != None,
+        #                                              func.upper(TotalPrice_2.currency_s) == ExchangeRate.code)).values(
+        #     _05price=TotalPrice_2.clear_price * ExchangeRate.rate * (1 + cast(func.regexp_replace(ColsFix.set, ',', '.'), Numeric(12, 2))),
+        #     _05price_protected=TotalPrice_2.clear_price * ExchangeRate.rate * (1 + cast(func.regexp_replace(ColsFix.set, ',', '.'), Numeric(12, 2))),
+        #     _05price_plus=None))
+
+        # currency_s == None
+        sess.execute(update(TotalPrice_2).where(and_(TotalPrice_2._07supplier_code == ColsFix.price_code, 
+                                                     ColsFix.col_change == '05Цена', ColsFix.col_find.in_(
+                ['Производитель поставщика', '14Производитель заполнен']), TotalPrice_2._05price_plus==None)).values(
+            _05price=TotalPrice_2._05price * (1 + cast(func.regexp_replace(ColsFix.set, ',', '.'), Numeric(12, 2))),
+            _05price_protected=TotalPrice_2._05price_protected * (1 + cast(func.regexp_replace(ColsFix.set, ',', '.'), Numeric(12, 2)))))
+        # sess.execute(update(TotalPrice_2).where(and_(ColsFix.col_change == '05Цена', ColsFix.col_find.in_(
+        #     ['Производитель поставщика', '14Производитель заполнен']),
+        #                                              TotalPrice_2._07supplier_code == ColsFix.price_code,
+        #                                              TotalPrice_2._14brand_filled_in == ColsFix.find,
+        #                                              ColsFix.find != None,
+        #                                              TotalPrice_2.currency_s == None, )).values(
+        #     _05price=TotalPrice_2.clear_price * (1 + cast(func.regexp_replace(ColsFix.set, ',', '.'), Numeric(12, 2))),
+        #     _05price_protected=TotalPrice_2.clear_price * (1 + cast(func.regexp_replace(ColsFix.set, ',', '.'), Numeric(12, 2))),
+        #     _05price_plus=None))
+
+
+        req = update(TotalPrice_2).where(
+            and_(ColsFix.price_code == TotalPrice_2._07supplier_code, ColsFix.col_find == '15КодТутОптТорг',
+                    ColsFix.col_change == '05Цена', TotalPrice_2._15code_optt == ColsFix.find)
+            ).values(_05price=TotalPrice_2._05price * (1 + cast(ColsFix.set.regexp_replace(',', '.', 'g'), Numeric(12, 2))),
+                        _05price_protected=TotalPrice_2._05price_protected * (1 + cast(ColsFix.set.regexp_replace(',', '.', 'g'), Numeric(12, 2))))
+        sess.execute(req)
+
+        conditions = [(and_(TotalPrice_2._04count > 0,
+                            TotalPrice_2.markup_holidays > TotalPrice_2._05price_protected * TotalPrice_2._04count),
+                        TotalPrice_2.markup_holidays / TotalPrice_2._04count)]
+        sess.execute(update(TotalPrice_2).where(TotalPrice_2._05price_plus == None).
+                values(_05price_plus=case(*conditions, else_=TotalPrice_2._05price_protected)))
+        
+        # корректировка цены под лот
+        max_lot = func.greatest(SuppliersForm.supplier_min_lot_int, SuppliersForm.supplier_weekend_min_lot_int)
+        price_cond = [
+            (max_lot / TotalPrice_2._06mult_new >= TotalPrice_2._05price_plus,
+            max_lot / TotalPrice_2._06mult_new),
+        ]
+    
+        sess.execute(update(TotalPrice_2).where(and_(SuppliersForm.setting == TotalPrice_2._07supplier_code,
+                                            TotalPrice_2._06mult_new * TotalPrice_2._05price_plus < max_lot)
+                                            ).values(_05price_plus=case(*price_cond, else_=max_lot)))
+        self.log.add(LOG_ID, f"price updated [{str(datetime.datetime.now() - cur_time)[:7]}]")
 
     def working_files_price_compare(self):
         try:
@@ -847,7 +918,8 @@ class CatalogUpdate(QThread):
                     sess.execute(insert(PriceCompareTmp).from_select(cols_for_price.values(), price))
                     # set _05price
                     sess.execute(update(PriceCompareTmp).where(SupplierPriceSettings.price_code == price_code).values(
-                        _05price=PriceCompareTmp.price_s * (1 + SupplierPriceSettings.for_price_compare_discount)))
+                        _05price_protected=PriceCompareTmp.price_s * (1 + SupplierPriceSettings.for_price_compare_discount)))
+                        # _05price=PriceCompareTmp.price_s * (1 + SupplierPriceSettings.for_price_compare_discount)))
 
                     added_rows, added_rows_1, added_rows_2 = update_count_in_price_compare_catalog(sess, price_code, PriceCompareTmp)
                     self.log.add(LOG_ID, f"{price_code} Добавлено в справочник для проценок: {added_rows} ({added_rows_1} + {added_rows_2})")
@@ -1610,31 +1682,34 @@ class CatalogUpdate(QThread):
 
         self.suppliers_goods_update(sess)
 
-        cur_time_step = datetime.datetime.now()
-        # Обновить ColsFix discount, где currency_s == None + обнулить наценку? (расчёт цены по новой)
-        for brand_find, brand_set in [['Производитель поставщика', TotalPrice_2.brand_s], ['14Производитель заполнен', TotalPrice_2._14brand_filled_in]]:
-            sess.execute(update(TotalPrice_2).where(and_(ColsFix.col_change == '05Цена', ColsFix.col_find == brand_find,
-                                                        TotalPrice_2._07supplier_code == ColsFix.price_code,
-                                                        TotalPrice_2.currency_s == None,
-                                                        brand_set == ColsFix.find,
-                                                        ColsFix.find != None)).values(
-                _05price=TotalPrice_2.price_s * (1 + cast(func.regexp_replace(ColsFix.set, ',', '.'), Numeric(12, 2))),  # price_s
-                _05price_plus=None))
+        # cur_time_step = datetime.datetime.now()
+        # # Обновить ColsFix discount, где currency_s == None + обнулить наценку? (расчёт цены по новой)
+        # for brand_find, brand_set in [['Производитель поставщика', TotalPrice_2.brand_s], ['14Производитель заполнен', TotalPrice_2._14brand_filled_in]]:
+        #     sess.execute(update(TotalPrice_2).where(and_(ColsFix.col_change == '05Цена', ColsFix.col_find == brand_find,
+        #                                                 TotalPrice_2._07supplier_code == ColsFix.price_code,
+        #                                                 TotalPrice_2.currency_s == None,
+        #                                                 brand_set == ColsFix.find,
+        #                                                 ColsFix.find != None)).values(
+        #         _05price=TotalPrice_2.price_s * (1 + cast(func.regexp_replace(ColsFix.set, ',', '.'), Numeric(12, 2))),  # price_s
+        #         _05price_protected=TotalPrice_2.price_s * (1 + cast(func.regexp_replace(ColsFix.set, ',', '.'), Numeric(12, 2))),  # price_s
+        #         _05price_plus=None))
 
-        req = update(TotalPrice_2).where(and_(ColsFix.price_code == TotalPrice_2._07supplier_code, ColsFix.col_find == '15КодТутОптТорг',
-                 ColsFix.col_change == '05Цена', TotalPrice_2.currency_s == None,
-                 TotalPrice_2._15code_optt == ColsFix.find)
-            ).values(_05price=TotalPrice_2._05price * (1 + cast(ColsFix.set.regexp_replace(',', '.', 'g'), Numeric(12, 2))),
-                     _05price_plus=None)
-        sess.execute(req)
+        # req = update(TotalPrice_2).where(and_(ColsFix.price_code == TotalPrice_2._07supplier_code, ColsFix.col_find == '15КодТутОптТорг',
+        #          ColsFix.col_change == '05Цена', TotalPrice_2.currency_s == None,
+        #          TotalPrice_2._15code_optt == ColsFix.find)
+        #     ).values(_05price=TotalPrice_2._05price * (1 + cast(ColsFix.set.regexp_replace(',', '.', 'g'), Numeric(12, 2))),
+        #              _05price_protected=TotalPrice_2._05price_protected * (1 + cast(ColsFix.set.regexp_replace(',', '.', 'g'), Numeric(12, 2))),
+        #              _05price_plus=None)
+        # sess.execute(req)
 
-        conditions = [(and_(TotalPrice_2._04count > 0,
-                            TotalPrice_2.markup_holidays > TotalPrice_2._05price * TotalPrice_2._04count),
-                       TotalPrice_2.markup_holidays / TotalPrice_2._04count)]
-        sess.execute(
-            update(TotalPrice_2).where(and_(TotalPrice_2.currency_s == None, TotalPrice_2._05price_plus == None)).
-            values(_05price_plus=case(*conditions, else_=TotalPrice_2._05price)))
-        self.log.add(LOG_ID, f"05price - done [{str(datetime.datetime.now() - cur_time_step)[:7]}]")
+        # conditions = [(and_(TotalPrice_2._04count > 0,
+        #                     TotalPrice_2.markup_holidays > TotalPrice_2._05price_protected * TotalPrice_2._04count),
+        #                TotalPrice_2.markup_holidays / TotalPrice_2._04count)]
+        # sess.execute(
+        #     update(TotalPrice_2).where(and_(TotalPrice_2.currency_s == None, TotalPrice_2._05price_plus == None)).
+        #     values(_05price_plus=case(*conditions, else_=TotalPrice_2._05price_protected)))
+        # self.log.add(LOG_ID, f"05price - done [{str(datetime.datetime.now() - cur_time_step)[:7]}]")
+        self.prices_update(sess)
         sess.commit()
 
         cur_time_step = datetime.datetime.now()
@@ -1687,7 +1762,7 @@ class CatalogUpdate(QThread):
                     _04count=SupplierGoodsFix.put_away_count))
                 sess.execute(
                     update(TotalPrice_2).where(and_(compare_vars[sett.compare], SupplierGoodsFix.price_s != 0)).values(
-                        _05price=SupplierGoodsFix.price_s))  # clear_price=self.TmpPrice_1.price_s
+                        _05price_protected=SupplierGoodsFix.price_s))  # clear_price=self.TmpPrice_1.price_s
                 sess.execute(
                     update(TotalPrice_2).where(and_(compare_vars[sett.compare], SupplierGoodsFix.mult_s != 0)).values(
                         _06mult=SupplierGoodsFix.mult_s))

@@ -232,6 +232,7 @@ class Price_1(Base1):
     _04count: Mapped[intgr]
     # _05Цена NUMERIC(12,2),
     _05price: Mapped[numeric]
+    _05price_protected: Mapped[numeric]
     clear_price: Mapped[numeric]
     # _12sum: Mapped[numeric]
     # _06Кратность_ REAL,
@@ -299,6 +300,7 @@ class Price_1_1(Base1_1):
     _04count: Mapped[intgr]
     # _05Цена NUMERIC(12,2),
     _05price: Mapped[numeric]
+    _05price_protected: Mapped[numeric]
     clear_price: Mapped[numeric]
     # _12sum: Mapped[numeric]
     # _06Кратность_ REAL,
@@ -366,6 +368,7 @@ class Price_1_2(Base1_2):
     _04count: Mapped[intgr]
     # _05Цена NUMERIC(12,2),
     _05price: Mapped[numeric]
+    _05price_protected: Mapped[numeric]
     clear_price: Mapped[numeric]
     # _12sum: Mapped[numeric]
     # _06Кратность_ REAL,
@@ -430,6 +433,7 @@ class TotalPrice_1(Base):
     _04count: Mapped[intgr]
     # _05Цена NUMERIC(12,2),
     _05price: Mapped[numeric]
+    _05price_protected: Mapped[numeric]
     clear_price: Mapped[numeric]
     # _12sum: Mapped[numeric]
     # _06Кратность_ REAL,
@@ -487,6 +491,7 @@ class Price_2(Base2):
     _04count: Mapped[intgr]
     # _05Цена NUMERIC(12,2),
     _05price: Mapped[numeric]
+    _05price_protected: Mapped[numeric]
     clear_price: Mapped[numeric]
     # _06Кратность_ REAL,
     _06mult: Mapped[intgr]
@@ -612,6 +617,7 @@ class Price_2_2(Base2_1):
     _04count: Mapped[intgr]
     # _05Цена NUMERIC(12,2),
     _05price: Mapped[numeric]
+    _05price_protected: Mapped[numeric]
     clear_price: Mapped[numeric]
     # _06Кратность_ REAL,
     _06mult: Mapped[intgr]
@@ -741,6 +747,7 @@ class TotalPrice_2(Base):
     _04count: Mapped[intgr]
     # _05Цена NUMERIC(12,2),
     _05price: Mapped[numeric]
+    _05price_protected: Mapped[numeric]
     clear_price: Mapped[numeric]
     # _06Кратность_ REAL,
     _06mult: Mapped[intgr]
@@ -1123,6 +1130,7 @@ class FinalPrice(Base3):
     _04count: Mapped[intgr]
     # _05Цена NUMERIC(12,2),
     _05price: Mapped[numeric]
+    # _05price_protected: Mapped[numeric]
     clear_price: Mapped[numeric]
     # _05Цена_плюс NUMERIC(12,2),
     _05price_plus: Mapped[numeric]
@@ -1260,6 +1268,7 @@ class FinalPrice_1(Base3_1):
     _04count: Mapped[intgr]
     # _05Цена NUMERIC(12,2),
     _05price: Mapped[numeric]
+    # _05price_protected: Mapped[numeric]
     clear_price: Mapped[numeric]
     # _05Цена_плюс NUMERIC(12,2),
     _05price_plus: Mapped[numeric]
@@ -1394,6 +1403,8 @@ class FinalPriceHistory(Base):
     _04count: Mapped[intgr]
     # _05Цена NUMERIC(12,2),
     _05price: Mapped[numeric]
+    # _05price_protected: Mapped[numeric]
+    # clear_price: Mapped[numeric]
     # _05Цена_плюс NUMERIC(12,2),
     _05price_plus: Mapped[numeric]
     # _06Кратность REAL,
@@ -1457,6 +1468,8 @@ class FinalPriceHistoryDel(Base):
     _04count: Mapped[intgr]
     # _05Цена NUMERIC(12,2),
     _05price: Mapped[numeric]
+    # _05price_protected: Mapped[numeric]
+    # clear_price: Mapped[numeric]
     # _05Цена_плюс NUMERIC(12,2),
     _05price_plus: Mapped[numeric]
     # _06Кратность REAL,

@@ -187,7 +187,7 @@ class MainWorker(QThread):
                 # new_files = ['1MKO остатки_ОС.xls']
                 # new_files = ['АКД1 price_KRD1.xlsx', '1МТЗ Прайс.xlsx', 'VTTE Электроинструмент.xlsx', '1MTK Остатки оригинал.xlsx',
                 #              '1MKO остатки_ОС.xls', 'MKOZ остатки_ИМ.xls', ]
-                # new_files = ['2МСК krasnodar2_.xlsx']
+                # new_files = ['1MTK Остатки оригинал.xlsx']
                 # new_files = ['1MKO остатки_ОС.xls', 'MKOZ остатки_ИМ.xls']
                 # new_files = ['1MTK Остатки оригинал.xlsx', '2MTK Остатки не оригинал.xlsx', '3MTK Остатки HIDROMEK.xlsx']
                 # new_files = ['1ГУД Крд прайс PQ.xls']
@@ -480,7 +480,19 @@ class MainWorker(QThread):
                 sess.execute(update(self.TmpPrice_1).values(_15code_optt=(self.TmpPrice_1._01article+self.TmpPrice_1._14brand_filled_in).
                                                             regexp_replace(r"\W|_", "", 'g'))) # func.upper
 
-                sess.execute(update(self.TmpPrice_1).values(clear_price=self.TmpPrice_1.price_s))
+                sess.execute(update(self.TmpPrice_1).values(clear_price=self.TmpPrice_1.price_s, _05price=self.TmpPrice_1.price_s))
+                sess.execute(update(self.TmpPrice_1).where(self.TmpPrice_1._05price_protected==None).values(_05price_protected=self.TmpPrice_1.price_s))
+
+                self.del_dupl = self.del_duples(sess)
+                if self.del_dupl:
+                    self.add_log(self.file_size_type, price_code, f"Удалено дублей: {self.del_dupl}", )
+
+                # для валюты
+                sess.execute(update(self.TmpPrice_1).where(
+                    and_(self.TmpPrice_1.currency_s != None, ExchangeRate.code == func.upper(self.TmpPrice_1.currency_s))
+                        ).values(_05price=self.TmpPrice_1._05price * ExchangeRate.rate,
+                                 _05price_protected=self.TmpPrice_1._05price_protected * ExchangeRate.rate)) #, clear_price=self.TmpPrice_1._05price * ExchangeRate.rate))
+
                 self.price_check(sess, price_code)
 
                 # 05Цена
@@ -494,17 +506,13 @@ class MainWorker(QThread):
                     except:
                         pass
                     if percent:
-                        sess.execute(update(self.TmpPrice_1).values(_05price=self.TmpPrice_1._05price * (1+percent)))
+                        sess.execute(update(self.TmpPrice_1).values(_05price=self.TmpPrice_1._05price * (1 + percent),
+                                _05price_protected=self.TmpPrice_1._05price_protected * (1 + percent)))
 
                 # Изменение цены по условиям (05Цена)
                 self.apply_discount(sess, price_code)
 
                 self.cols_fix(price_code, sess, ("15КодТутОптТорг", "06Кратность"))
-
-                self.del_dupl = self.del_duples(sess)
-
-                if self.del_dupl:
-                    self.add_log(self.file_size_type, price_code, f"Удалено дублей: {self.del_dupl}", )
 
                 if lite_update:  #if for_price_compare:  # Скидка  проценки
                     sess.execute(update(self.TmpPrice_1).where(SupplierPriceSettings.price_code==price_code).values(
@@ -555,7 +563,8 @@ class MainWorker(QThread):
                                  "02Производитель": self.TmpPrice_1._02brand,
                                  "14Производитель заполнен": self.TmpPrice_1._14brand_filled_in,
                                  "03Наименование": self.TmpPrice_1._03name, "04Количество": self.TmpPrice_1._04count,
-                                 "05Цена": self.TmpPrice_1._05price, "Чистая цена": self.TmpPrice_1.clear_price, "06Кратность": self.TmpPrice_1._06mult,
+                                 "05Цена": self.TmpPrice_1._05price, "Защищённая цена": self.TmpPrice_1._05price_protected, 
+                                 "Чистая цена": self.TmpPrice_1.clear_price, "06Кратность": self.TmpPrice_1._06mult,
                                  "15КодТутОптТорг": self.TmpPrice_1._15code_optt, "07Код поставщика": self.TmpPrice_1._07supplier_code,
                                  "20ИсключитьИзПрайса": self.TmpPrice_1._20exclude, "13Градация": self.TmpPrice_1._13grad,
                                  "17КодУникальности": self.TmpPrice_1._17code_unique,
@@ -582,7 +591,8 @@ class MainWorker(QThread):
                                   self.TmpPrice_1.currency_s, self.TmpPrice_1.mult_s, self.TmpPrice_1.notice_s,
                                   self.TmpPrice_1._01article, self.TmpPrice_1._01article_comp, self.TmpPrice_1._02brand,
                                   self.TmpPrice_1._14brand_filled_in, self.TmpPrice_1._03name, self.TmpPrice_1._04count,
-                                  self.TmpPrice_1._05price, self.TmpPrice_1.clear_price, self.TmpPrice_1._06mult,
+                                  self.TmpPrice_1._05price, self.TmpPrice_1._05price_protected, 
+                                  self.TmpPrice_1.clear_price, self.TmpPrice_1._06mult,
                                   self.TmpPrice_1._15code_optt, self.TmpPrice_1._07supplier_code, self.TmpPrice_1._20exclude,
                                   self.TmpPrice_1._13grad, self.TmpPrice_1._17code_unique,
                                   self.TmpPrice_1.tnved, self.TmpPrice_1.okpd2, self.TmpPrice_1.ref]
@@ -685,29 +695,31 @@ class MainWorker(QThread):
         cond = [
             SuppliersForm.setting == self.TmpPrice_1._07supplier_code,
             SuppliersForm.max_price_drop_pct > 0,
-            self.TmpPrice_1.clear_price > 0,
+            self.TmpPrice_1._05price > 0,
             self.TmpPrice_1.art_brand_07 == LastPrice.art_brand_07,
-            self.TmpPrice_1.clear_price < LastPrice.price * (1 - SuppliersForm.max_price_drop_pct)
+            self.TmpPrice_1._05price < LastPrice.price * (1 - SuppliersForm.max_price_drop_pct)
         ]
 
-        changed_rows = sess.execute(update(self.TmpPrice_1).where(and_(*cond)).values(price_s=LastPrice.price * (1 - SuppliersForm.max_price_drop_pct))).rowcount
+        changed_rows = sess.execute(update(self.TmpPrice_1).where(and_(*cond)).values(_05price_protected=LastPrice.price * (1 - SuppliersForm.max_price_drop_pct))).rowcount
         lp_changed_rows = sess.execute(update(LastPrice).where(and_(*cond, LastPrice.updated_at < func.now() - text("interval '24 hour'")
                                                                     )).values(price=LastPrice.price * (1 - SuppliersForm.max_price_drop_pct),
-                                                                              diff=self.TmpPrice_1.clear_price/LastPrice.price,
+                                                                              diff=self.TmpPrice_1._05price/LastPrice.price,
                                                                             updated_at=datetime.datetime.now().strftime("%Y.%m.%d %H:%M:%S"))).rowcount
-        lp_changed_increased_rows = sess.execute(update(LastPrice).where(and_(self.TmpPrice_1.art_brand_07 == LastPrice.art_brand_07, LastPrice.price < self.TmpPrice_1.clear_price)
-                                                                         ).values(price=self.TmpPrice_1.clear_price, diff=self.TmpPrice_1.clear_price/LastPrice.price,
+        lp_changed_increased_rows = sess.execute(update(LastPrice).where(and_(self.TmpPrice_1.art_brand_07 == LastPrice.art_brand_07, 
+                                                                              LastPrice.price < self.TmpPrice_1._05price)
+                                                                         ).values(price=self.TmpPrice_1._05price, diff=self.TmpPrice_1._05price/LastPrice.price,
                                                                                   updated_at=datetime.datetime.now().strftime("%Y.%m.%d %H:%M:%S"))).rowcount
-        if changed_rows:
-            self.add_log(self.file_size_type, price_code, f"Строк с изменённой ценой по макс. снижению: {changed_rows}. В справочнике LP изменено: "
-                         f"{lp_changed_rows + lp_changed_increased_rows} ({lp_changed_rows}, {lp_changed_increased_rows})")
+        # if changed_rows:
+        self.add_log(self.file_size_type, price_code, f"Строк с изменённой ценой по макс. снижению: {changed_rows}. В справочнике LP изменено: "
+                        f"{lp_changed_rows + lp_changed_increased_rows} ({lp_changed_rows}, {lp_changed_increased_rows})")
 
         old_rows = select(1).where(LastPrice.art_brand_07==self.TmpPrice_1.art_brand_07).exists()
-        new_rows = select(self.TmpPrice_1.art_brand_07, self.TmpPrice_1.clear_price).where(and_(~old_rows,
+        new_rows = select(self.TmpPrice_1.art_brand_07, self.TmpPrice_1._05price).where(and_(~old_rows,
                                                                 self.TmpPrice_1._15code_optt.isnot(None),
+                                                                self.TmpPrice_1._05price > 0,
                                                                 SuppliersForm.setting==self.TmpPrice_1._07supplier_code,
                                                                 SuppliersForm.max_price_drop_pct > 0))
-        new_rows_select = select(new_rows.c.art_brand_07, new_rows.c.clear_price, func.now().label('updated_at'))
+        new_rows_select = select(new_rows.c.art_brand_07, new_rows.c._05price, func.now().label('updated_at'))
         new_rows_cnt = sess.execute(insert(LastPrice).from_select(['art_brand_07', 'price', 'updated_at'], new_rows_select)).rowcount
 
         if new_rows_cnt:
@@ -1218,7 +1230,7 @@ class MainWorker(QThread):
             sess.execute(update(self.TmpPrice_1).where(and_(compare_vars[sett.compare], SupplierGoodsFix.brand != None)).values(_02brand=SupplierGoodsFix.brand))
             sess.execute(update(self.TmpPrice_1).where(and_(compare_vars[sett.compare], SupplierGoodsFix.name != None)).values(_03name=SupplierGoodsFix.name))
             sess.execute(update(self.TmpPrice_1).where(and_(compare_vars[sett.compare], SupplierGoodsFix.put_away_count != 0)).values(_04count=SupplierGoodsFix.put_away_count))
-            sess.execute(update(self.TmpPrice_1).where(and_(compare_vars[sett.compare], SupplierGoodsFix.price_s != 0)).values(price_s=SupplierGoodsFix.price_s, _05price=SupplierGoodsFix.price_s))
+            sess.execute(update(self.TmpPrice_1).where(and_(compare_vars[sett.compare], SupplierGoodsFix.price_s != 0)).values(price_s=SupplierGoodsFix.price_s, _05price_protected=SupplierGoodsFix.price_s))
             sess.execute(update(self.TmpPrice_1).where(and_(compare_vars[sett.compare], SupplierGoodsFix.mult_s != 0)).values(_06mult=SupplierGoodsFix.mult_s))
             sess.execute(update(self.TmpPrice_1).where(and_(compare_vars[sett.compare], SupplierGoodsFix.sales_ban != None)).values(_20exclude=SupplierGoodsFix.sales_ban))
 
@@ -1415,11 +1427,13 @@ class MainWorker(QThread):
             brand_type = {'Производитель поставщика': self.TmpPrice_1.brand_s, '14Производитель заполнен': self.TmpPrice_1._14brand_filled_in}
 
             sess.execute(update(self.TmpPrice_1).where(brand_type[dscnt.col_find] == dscnt.find).values(
-                _05price= self.TmpPrice_1._05price * (1 + float(str(dscnt.set).replace(',', '.')))))
+                _05price=self.TmpPrice_1._05price * (1 + float(str(dscnt.set).replace(',', '.'))),
+                _05price_protected=self.TmpPrice_1._05price_protected * (1 + float(str(dscnt.set).replace(',', '.')))))
 
         req = update(self.TmpPrice_1).where(and_(ColsFix.price_code == price_code, ColsFix.col_find == '15КодТутОптТорг',
                                                         ColsFix.col_change == '05Цена', self.TmpPrice_1._15code_optt == ColsFix.find)
-                   ).values(_05price=self.TmpPrice_1._05price * (1 + cast(ColsFix.set.regexp_replace(',', '.', 'g'), Numeric(12, 2))))
+                   ).values(_05price=self.TmpPrice_1._05price * (1 + cast(ColsFix.set.regexp_replace(',', '.', 'g'), Numeric(12, 2))),
+                            _05price_protected=self.TmpPrice_1._05price_protected * (1 + cast(ColsFix.set.regexp_replace(',', '.', 'g'), Numeric(12, 2))))
         # print(req.compile(compile_kwargs={"literal_binds": True},))
         sess.execute(req)
 
@@ -1433,11 +1447,11 @@ class MainWorker(QThread):
         duples = select(self.TmpPrice_1._15code_optt).group_by(self.TmpPrice_1._15code_optt).having(func.count(self.TmpPrice_1.id) > 1)
         sess.execute(update(self.TmpPrice_1).where(self.TmpPrice_1._15code_optt==duples.c._15code_optt).values(_20exclude='D'))
 
-        # D1 не с мин. ценой среди D
-        min_p_table = (select(self.TmpPrice_1._15code_optt, func.min(self.TmpPrice_1._05price).label('min_p')).
+        # D1 не с мин. ценой среди D (_05price -> price_s)
+        min_p_table = (select(self.TmpPrice_1._15code_optt, func.min(self.TmpPrice_1.price_s).label('min_p')).
                        where(self.TmpPrice_1._20exclude=='D').group_by(self.TmpPrice_1._15code_optt))
         sess.execute(update(self.TmpPrice_1).where(and_(self.TmpPrice_1._15code_optt==min_p_table.c._15code_optt,
-                                                   self.TmpPrice_1._05price==min_p_table.c.min_p)).values(_20exclude='D1'))
+                                                   self.TmpPrice_1.price_s==min_p_table.c.min_p)).values(_20exclude='D1'))
 
         # D2 не с макс. кол-вом среди D1
         max_c_table = (select(self.TmpPrice_1._15code_optt, func.max(self.TmpPrice_1._04count).label('max_c')).where(self.TmpPrice_1._20exclude == 'D1').
