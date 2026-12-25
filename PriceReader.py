@@ -76,7 +76,6 @@ class MainWorker(QThread):
         while not self.isPause:
             start_cycle_time = datetime.datetime.now()
             try:
-                # files = ['1FAL', '0MI1', '1IMP', '1PRD', '1VAL', '1АТХ', '1ГУД', '2AVX', '4MI0']
                 price_dir = settings_data["mail_files_dir"]
                 files = os.listdir(price_dir)
                 for file in files:
@@ -139,15 +138,6 @@ class MainWorker(QThread):
                                          f"font-weight:bold;'>{price_code}</span> Не указана стандартизация")
                             continue
 
-                        # TMP
-                        # req = select(SupplierPriceSettings.for_price_compare).where(
-                        #     SupplierPriceSettings.price_code == price_code)
-                        # for_price_compare = sess.execute(req).scalar()
-                        # if not for_price_compare:
-                        #     pass
-                        # elif str(for_price_compare).upper() == 'ДА':
-                        #     self.log.add(LOG_ID, f"{price_code} ---",)
-                        #     continue
 
                         save = sess.execute(select(FileSettings.save).where(FileSettings.price_code == price_code)).scalar()
                         if not save or str(save).upper() != 'ДА':
@@ -166,33 +156,12 @@ class MainWorker(QThread):
                             continue
                         if str(last_update_time) < new_update_time:
                             new_files.append(file)
-
-                    # Удаление неактуальных прайсов (сохранение != ДА)
-                    # loaded_prices = set(sess.execute(select(distinct(TotalPrice_1._07supplier_code))).scalars().all())
-                    # actual_prices = set(sess.execute(select(FileSettings.price_code).where(func.upper(FileSettings.save) == 'ДА')).scalars().all())
-                    # useless_prices = (loaded_prices-actual_prices)
-                    # if useless_prices:
-                    #     self.log.add(LOG_ID, f"Удаление неактуальных прайсов")
-                    #     cur_time = datetime.datetime.now()
-                    #     sess.query(TotalPrice_1).where(TotalPrice_1._07supplier_code.in_(useless_prices)).delete()
-                    #     self.log.add(LOG_ID, f"Удаление неактуальных прайсов завершено [{str(datetime.datetime.now() - cur_time)[:7]}]")
+                    
                     sess.commit()
 
-                # print(f"{new_files=}")
-                # return
-
-                # new_files = ['A988 KRD_310.csv', 'A652 MSK_1152.csv', ]#'A734 RND_187.csv', 'A660 MSK_90.csv', 'A954 MSK_787.csv', 'A955 MSK_696.csv', 'A937 MSK_691.csv']
-                # new_files = ['A734 RND_187.csv', 'A660 MSK_90.csv', 'A954 MSK_787.csv', 'A955 MSK_696.csv', 'A937 MSK_691.csv']
-                # new_files = ['A949 MSK_502.csv',]# 'A988 KRD_310.csv', 'A652 MSK_1152.csv', '1LAM Прайс-лист.xls', 'MI24 mikado_price_smf.csv']
-                # new_files = ['1MKO остатки_ОС.xls']
-                # new_files = ['АКД1 price_KRD1.xlsx', '1МТЗ Прайс.xlsx', 'VTTE Электроинструмент.xlsx', '1MTK Остатки оригинал.xlsx',
-                #              '1MKO остатки_ОС.xls', 'MKOZ остатки_ИМ.xls', ]
-                # new_files = ['1MTK Остатки оригинал.xlsx']
-                # new_files = ['1MKO остатки_ОС.xls', 'MKOZ остатки_ИМ.xls']
-                # new_files = ['1MTK Остатки оригинал.xlsx', '2MTK Остатки не оригинал.xlsx', '3MTK Остатки HIDROMEK.xlsx']
+                # new_files = ['1MKO остатки_ОС.xls',] # 'MKOZ остатки_ИМ.xls']
                 # new_files = ['1ГУД Крд прайс PQ.xls']
-                # new_files = ['1IMP IMPEKS_KRD.xlsx', '1LAM Прайс-лист.xls', '1STP KRD.xls', '1АТХ Прайс-лист.xlsx', '1МТЗ Прайс.xlsx',
-                #              '2ETP Прайс ЕТП.csv', '1ГУД Крд прайс PQ.xls']
+                
                 files = []
                 for f in new_files:
                     if self.check_file_condition_price_comp(f):
@@ -295,22 +264,15 @@ class MainWorker(QThread):
             if inspct.has_table(self.TmpSum.__tablename__):
                 self.TmpSum.__table__.drop(engine)
 
-            # BASE[self.file_size_type].metadata.create_all(engine)
-            # self.TmpPrice_1.create(engine)
-            # self.TmpSum.create(engine)
-            # self.TmpPrice_1.metadata.create_all(engine)
-            # self.TmpSum.metadata.create_all(engine)
-            # with engine.begin() as conn:
+
             BASE[self.file_size_type].metadata.create_all(engine)
 
-            with session() as sess:  # bind=conn
-                # sess.query(Price_1).where(Price_1._07supplier_code == price_code).delete()
+            with session() as sess:
                 # sess.execute(text(f"REINDEX TABLE {Price_1.__tablename__}"))
                 # sess.execute(text(f"REINDEX TABLE {SumTable.__tablename__}"))
                 # sess.execute(text(f"ALTER SEQUENCE {Price_1.__tablename__}_id_seq restart 1"))
                 # sess.execute(text(f"ALTER SEQUENCE {SumTable.__tablename__}_id_seq restart 1"))
-                # sess.query(Price_1).delete() # FOR 1 THREAD
-                # sess.query(SumTable).delete() # FOR 1 THREAD
+
                 sess.execute(text(f"ALTER TABLE {self.TmpPrice_1.__tablename__} SET (autovacuum_enabled = false);"))
                 sess.execute(text(f"ALTER TABLE {self.TmpSum.__tablename__} SET (autovacuum_enabled = false);"))
                 sess.commit()
@@ -362,7 +324,6 @@ class MainWorker(QThread):
                     # return
 
                 # Удаление старой версии
-                # sess.query(Price_1).where(Price_1._07supplier_code == price_code).delete()
                 for_price_compare = sess.execute(select(func.upper(SupplierPriceSettings.for_price_compare)).where(SupplierPriceSettings.price_code==price_code)).scalar() == 'ДА'
                 for_calculate = sess.execute(select(func.upper(SupplierPriceSettings.calculate)).where(SupplierPriceSettings.price_code == price_code)).scalar() == 'ДА'
                 lite_update = for_price_compare and not for_calculate
@@ -383,17 +344,15 @@ class MainWorker(QThread):
                     sess.execute(update(PriceReport).where(PriceReport.price_code == price_code).values(
                         info_message="Настройки столбцов не подошли", updated_at=new_update_time))
                     sess.commit()
-                    # add_log_cf(LOG_ID, f"Настройки столбцов не подошли ({self.cur_file_count}/{self.total_file_count})", sender, price_code, color)
                     self.add_log(self.file_size_type, price_code,
                                  f"Настройки столбцов не подошли ({self.cur_file_count}/{self.total_file_count})", cur_time)
                     return
 
                 # sess.commit() #sess.flush()
-                # add_log_cf(LOG_ID, "Загрузка сырых дынных завершена", sender, price_code, color, cur_time)
                 self.add_log(self.file_size_type, price_code,"Загрузка сырых дынных завершена", cur_time)
 
                 cur_time = datetime.datetime.now()
-                # sender.send(["add", mp.current_process().name, price_code, 1, f"Обработка 1, 2, 3, 4, 14 ..."])
+
                 if not lite_update:
                     self.UpdatePriceStatusTableSignal.emit(self.file_size_type, price_code, "Обработка 1, 2, 3, 6 ...", False)
                 else:
@@ -403,7 +362,6 @@ class MainWorker(QThread):
                 sess.execute(update(self.TmpPrice_1).where(func.trim(self.TmpPrice_1.brand_s) == '').values(brand_s=None))
                 if sett.replace_brand_s:
                     sess.execute(update(self.TmpPrice_1).where(self.TmpPrice_1.brand_s==None).values(_02brand=sett.replace_brand_s))
-                # print(f"замена пустых бренд {datetime.datetime.now() - n_dt}")
 
                 # self.suppliers_goods_compare
 
@@ -550,7 +508,6 @@ class MainWorker(QThread):
                     # sess.commit()  #sess.flush()
 
                     sess.execute(update(self.TmpPrice_1).where(self.TmpPrice_1.id == self.TmpSum.id).values(_13grad=self.TmpSum.prev_sum))
-                    # sess.query(self.TmpSum).where(self.TmpSum.price_code == price_code).delete()
 
                     self.add_log(self.file_size_type, price_code, "Обработка 13 завершена", cur_time)
 
@@ -585,7 +542,6 @@ class MainWorker(QThread):
 
                 # перенос данных в total
                 sess.query(TotalPrice_1).where(TotalPrice_1._07supplier_code == price_code).delete()
-                # self.TmpPrice_1._12sum,
                 cols_for_total = [self.TmpPrice_1.key1_s, self.TmpPrice_1.article_s, self.TmpPrice_1.brand_s,
                                   self.TmpPrice_1.name_s, self.TmpPrice_1.count_s, self.TmpPrice_1.price_s,
                                   self.TmpPrice_1.currency_s, self.TmpPrice_1.mult_s, self.TmpPrice_1.notice_s,
@@ -607,57 +563,11 @@ class MainWorker(QThread):
                     self.add_log(self.file_size_type, price_code,
                          f"Добавлено в справочник для проценок: {self.added_rows} ({self.added_rows_1} + {self.added_rows_2})", self.cur_time_pc)
 
-                # if for_price_compare:
-                #     # Мин цена из актуальных строк. Пересчёт новых и старых (price=none) строк
-                #     # min_price_q = select(TotalPrice_1._15code_optt, func.min(TotalPrice_1._05price).label('min_price')).where(
-                #     #                      and_(PriceCompareCatalog._15code_optt==self.TmpPrice_1._15code_optt,
-                #     #                           PriceCompareCatalog._15code_optt==TotalPrice_1._15code_optt)).group_by(TotalPrice_1._15code_optt)
-                #     prices_for_price_compare = select(SupplierPriceSettings.price_code).where(
-                #                                 func.upper(SupplierPriceSettings.for_price_compare) == 'ДА')
-                #
-                #     min_price_q = select(TotalPrice_1._15code_optt, TotalPrice_1._05price.label('min_price'),
-                #                          TotalPrice_1._07supplier_code, TotalPrice_1.price_s).where(
-                #             and_(PriceCompareCatalog._15code_optt==self.TmpPrice_1._15code_optt,
-                #                  PriceCompareCatalog._15code_optt==TotalPrice_1._15code_optt,
-                #                  TotalPrice_1._07supplier_code.in_(prices_for_price_compare))
-                #                     ).distinct(TotalPrice_1._15code_optt
-                #                     ).order_by(TotalPrice_1._15code_optt, TotalPrice_1._05price.asc())
-                #
-                #     sess.execute(update(PriceCompareCatalog).where(PriceCompareCatalog._15code_optt==min_price_q.c._15code_optt
-                #                                    ).values(old_price=min_price_q.c.min_price,
-                #                                             price_s=min_price_q.c.price_s,
-                #                                            price_code=min_price_q.c._07supplier_code,
-                #                                            updated_at=datetime.datetime.now()))
-                #     print('1')
-                #     min_price_q = select(TotalPrice_1._15code_optt, TotalPrice_1._05price.label('min_price'),
-                #                          TotalPrice_1._07supplier_code, TotalPrice_1.price_s).where(
-                #         and_(PriceCompareCatalog.price==None,
-                #              PriceCompareCatalog._15code_optt == TotalPrice_1._15code_optt,
-                #              TotalPrice_1._07supplier_code.in_(prices_for_price_compare))
-                #     ).distinct(TotalPrice_1._15code_optt
-                #                     ).order_by(TotalPrice_1._15code_optt, TotalPrice_1._05price.asc())
-                #
-                #     recalc = sess.execute(update(PriceCompareCatalog).where(PriceCompareCatalog._15code_optt==min_price_q.c._15code_optt
-                #                                    ).values(old_price=min_price_q.c.min_price,
-                #                                             price_s=min_price_q.c.price_s,
-                #                                            price_code=min_price_q.c._07supplier_code,
-                #                                            updated_at=datetime.datetime.now())).rowcount
-                #     print('2')
-                #     if recalc:
-                #         self.add_log(self.file_size_type, price_code, f"Обновлена цена из TP1: {recalc}")
-                #
-                #     self.apply_discounts_pcc(sess)
-                #
-                #     old_rows = sess.query(PriceCompareCatalog).where(PriceCompareCatalog.price == None).delete()
-                #     if old_rows:
-                #         self.add_log(self.file_size_type, price_code, f"Удалено из price_compare_catalog: {old_rows}")
-
+                
                 # дочерние прайсы
                 children_prices = sess.execute(select(distinct(FileSettings.price_code))
                                                .where(and_(FileSettings.parent_code == price_code, FileSettings.parent_code != FileSettings.price_code,
                                                            func.upper(FileSettings.save) == 'ДА'))).scalars().all()
-                # УДАЛИТЬ ИЗ БД
-                # sess.query(Price_1).delete()
 
                 sess.commit()
 
@@ -669,6 +579,7 @@ class MainWorker(QThread):
                              f"<span style='background-color:hsl({self.color[0]}, {self.color[1]}%, {self.color[2]}%);'>"
                              f"{price_code}</span> готов! ({self.cur_file_count}/{self.total_file_count}) [{total_price_calc_time}]")
 
+            # удаление из БД
             self.TmpPrice_1.__table__.drop(engine)
             self.TmpSum.__table__.drop(engine)
 
@@ -1116,26 +1027,6 @@ class MainWorker(QThread):
     def check_ru_name(self, sess, price_code):
         now_dt = datetime.datetime.now()
         sess.execute(update(self.TmpPrice_1).values(ru_chars=self.TmpPrice_1._03name.regexp_replace('[^а-яА-ЯёЁ]', '', 'g')))
-        # names_smtp = select(self.TmpPrice_1._01article_comp, func.lower(self.TmpPrice_1._14brand_filled_in), self.TmpPrice_1._03name).where(
-        #     and_(self.TmpPrice_1._01article_comp != None, func.lowerself.TmpPrice_1._14brand_filled_in != None))
-        # smtp1 = p_insert(RuDictionary).from_select([RuDictionary.article_comp, RuDictionary.brand_low, RuDictionary.name], names_smtp)
-        # smtp = smtp1.on_conflict_do_update(
-        #     index_elements=[RuDictionary.article_comp, RuDictionary.brand_low],
-        #     set_={
-        #         RuDictionary.name: smtp1.excluded.name,
-        #         RuDictionary.ru_chars_len: func.length(smtp1.excluded.name.regexp_replace('[^а-яА-ЯёЁ]', '', 'g')),
-        #         RuDictionary.updated_at: now_dt,
-        #     },
-        #     where=RuDictionary.ru_chars_len > func.length(smtp1.excluded.name.regexp_replace('[^а-яА-ЯёЁ]', '', 'g')),
-        # )
-        # sess.execute(smtp)
-        # updated_names = sess.execute(update(self.TmpPrice_1).where(or_(
-        #             and_(not_(func.regexp_like(self.TmpPrice_1._03name, '[а-яА-ЯёЁ]{3}')),
-        #                 self.TmpPrice_1._14brand_filled_in==RuDictionary.brand_upper,
-        #                 self.TmpPrice_1._01article_comp==RuDictionary.article_comp,
-        #                 func.length(self.TmpPrice_1._03name.regexp_replace('[^а-яА-ЯёЁ]', '', 'g')).cast(Integer) < RuDictionary.ru_chars_len),
-        #         func.lower(self.TmpPrice_1._03name.regexp_replace('[^а-яА-ЯёЁ]', '', 'g')).in_(select(CommonWordExclusions.name))
-        #                                            )).values(_03name=RuDictionary.name)).rowcount
 
         updated_names = sess.execute(update(self.TmpPrice_1).where(and_(
                         and_(self.TmpPrice_1._14brand_filled_in==RuDictionary.brand_upper,
@@ -1219,13 +1110,6 @@ class MainWorker(QThread):
                         "Артикул + НаименованиеП": article_name_conditions}
 
         if sett.compare in compare_vars.keys():
-            # req = update(Price_1).where(compare_vars[sett.compare]
-            #                             ).values(_01article=SupplierGoodsFix.article, _02brand=SupplierGoodsFix.brand,
-            #                                      _03name=SupplierGoodsFix.name, _04count=SupplierGoodsFix.put_away_count,
-            #                                      _05price=SupplierGoodsFix.price_s, _06mult=SupplierGoodsFix.mult_s,
-            #                                      _20exclude=SupplierGoodsFix.sales_ban)
-            # sess.execute(req)
-            # if '_01article' in compare_col_list:
             sess.execute(update(self.TmpPrice_1).where(and_(compare_vars[sett.compare], SupplierGoodsFix.article != None)).values(_01article=SupplierGoodsFix.article))
             sess.execute(update(self.TmpPrice_1).where(and_(compare_vars[sett.compare], SupplierGoodsFix.brand != None)).values(_02brand=SupplierGoodsFix.brand))
             sess.execute(update(self.TmpPrice_1).where(and_(compare_vars[sett.compare], SupplierGoodsFix.name != None)).values(_03name=SupplierGoodsFix.name))
@@ -1329,28 +1213,7 @@ class MainWorker(QThread):
                     ).values({set_col_name: 0 if not cs.set else int(cs.set)})
                     sess.execute(req)
                 else:
-                    # cnt = select(func.count()).select_from(self.TmpPrice_1).where(change_type[0](func.upper(find_col_name), cs.find))
-                    # r = sess.execute(cnt).scalar()
-                    # print(r)
-                    # print(change_type[1].format(cs_find))
-                    # print(change_type[1].format(cs.find))
-                    # if cs.find == '(':
-                    #     print(f'|{cs.find}|++++++++++++++')
-                    #     x = r"("
-                    #     req = update(self.TmpPrice_1).where(change_type[0](func.upper(find_col_name), cs.find)
-                    #                                         ).values({set_col_name: find_col_name.regexp_replace(
-                    #         change_type[1].format(re.escape(x)), "" if not cs.set else cs.set)})
-                    #
-                    # if cs.find == '_':
-                    #     # pass
-                    #     print(f'|{cs.find}|++++++++++++++')
-                    #     # x = r"\_"
-                    #     x = r"_"
-                    #     req = update(self.TmpPrice_1).where(change_type[0](func.upper(find_col_name), cs.find)
-                    #                                         ).values({set_col_name: find_col_name.regexp_replace(
-                    #         change_type[1].format(re.escape(x)), "" if not cs.set else cs.set)})
-                    # else:
-                    #     x = cs.find
+
                     cs_find = str(cs.find).replace("\\", "\\\\").replace('_', r"\_").replace('%', r"\%")
                     req = update(self.TmpPrice_1).where(change_type[0](func.upper(find_col_name), cs_find)
                     ).values({set_col_name: find_col_name.regexp_replace(change_type[1].format(re.escape(cs.find)), "" if not cs.set else cs.set)})
@@ -1375,8 +1238,7 @@ class MainWorker(QThread):
                        "Равно": lambda col, x: func.upper(col) == x,
                        "Не равно": lambda col, x: func.upper(col) != x,
                        }
-        # supplier_code = select(SupplierPriceSettings.supplier_code).where(SupplierPriceSettings.price_code==price_code)
-        # ColsFix.price_code == supplier_code
+
         words = sess.execute(select(ColsFix).where(and_(ColsFix.price_code == price_code,
                                                         ColsFix.col_change == '20ИсключитьИзПрайса'))).scalars().all()
 
@@ -1421,14 +1283,60 @@ class MainWorker(QThread):
         discounts = sess.execute(select(ColsFix).where(and_(ColsFix.price_code == price_code, ColsFix.col_find.in_(['Производитель поставщика', '14Производитель заполнен']),
                                                             ColsFix.col_change.in_(['05Цена', 'Цена поставщика'])))).scalars().all()
         # price_cols = {'05Цена': self.TmpPrice_1._05price, 'Цена поставщика': self.TmpPrice_1._05price} # price_s
-        for dscnt in discounts:
-            # print(dscnt.set, 1 + float(str(dscnt.set).replace(',', '.')), dscnt.col_change, dscnt.find)
-            # {price_cols[dscnt.col_change]: price_cols[dscnt.col_change] * 1 ...}
-            brand_type = {'Производитель поставщика': self.TmpPrice_1.brand_s, '14Производитель заполнен': self.TmpPrice_1._14brand_filled_in}
+        # for dscnt in discounts:
+        #     # print(dscnt.set, 1 + float(str(dscnt.set).replace(',', '.')), dscnt.col_change, dscnt.find)
+        #     # {price_cols[dscnt.col_change]: price_cols[dscnt.col_change] * 1 ...}
+        #     brand_type = {'Производитель поставщика': self.TmpPrice_1.brand_s, '14Производитель заполнен': self.TmpPrice_1._14brand_filled_in}
 
-            sess.execute(update(self.TmpPrice_1).where(brand_type[dscnt.col_find] == dscnt.find).values(
-                _05price=self.TmpPrice_1._05price * (1 + float(str(dscnt.set).replace(',', '.'))),
-                _05price_protected=self.TmpPrice_1._05price_protected * (1 + float(str(dscnt.set).replace(',', '.')))))
+        #     sess.execute(update(self.TmpPrice_1).where(func.upper(brand_type[dscnt.col_find]) == func.upper(dscnt.find)).values(
+        #         _05price=self.TmpPrice_1._05price * (1 + float(str(dscnt.set).replace(',', '.'))),
+        #         _05price_protected=self.TmpPrice_1._05price_protected * (1 + float(str(dscnt.set).replace(',', '.')))))
+
+        if discounts:
+            # Группируем коэффициенты по типу поля: {'brand_upper': multiplier}
+            map_brand_s = {}
+            map_14brand = {}
+
+            for d in discounts:
+                mult = 1.0 + float(str(d.set).replace(',', '.'))
+                key = d.find.strip().upper()
+                if d.col_find == 'Производитель поставщика':
+                    map_brand_s[key] = mult
+                elif d.col_find == '14Производитель заполнен':
+                    map_14brand[key] = mult
+
+            # Формируем ветки CASE (сначала проверяем 'Производитель поставщика', затем '14Производитель заполнен')
+            whens = []
+            if map_brand_s:
+                whens.extend(
+                    (func.upper(self.TmpPrice_1.brand_s) == brand, mult)
+                    for brand, mult in map_brand_s.items()
+                )
+            if map_14brand:
+                whens.extend(
+                    (func.upper(self.TmpPrice_1._14brand_filled_in) == brand, mult)
+                    for brand, mult in map_14brand.items()
+                )
+
+            multiplier_expr = case(*whens, else_=1.0)
+
+            # Фильтруем в WHERE только те строки, которые вообще попадают под правила,
+            # чтобы не перезаписывать всю таблицу с умножением на 1.0
+            filter_conditions = []
+            if map_brand_s:
+                filter_conditions.append(func.upper(self.TmpPrice_1.brand_s).in_(map_brand_s.keys()))
+            if map_14brand:
+                filter_conditions.append(func.upper(self.TmpPrice_1._14brand_filled_in).in_(map_14brand.keys()))
+
+            stmt = (
+                update(self.TmpPrice_1)
+                .where(*filter_conditions) if len(filter_conditions) == 1 else update(self.TmpPrice_1).where(filter_conditions[0] | filter_conditions[1])
+            ).values(
+                _05price=self.TmpPrice_1._05price * multiplier_expr,
+                _05price_protected=self.TmpPrice_1._05price_protected * multiplier_expr,
+            )
+            sess.execute(stmt)
+
 
         req = update(self.TmpPrice_1).where(and_(ColsFix.price_code == price_code, ColsFix.col_find == '15КодТутОптТорг',
                                                         ColsFix.col_change == '05Цена', self.TmpPrice_1._15code_optt == ColsFix.find)
@@ -1506,54 +1414,6 @@ class MainWorker(QThread):
                          f"{price_code}</span> ({self.cur_file_count}/{self.total_file_count})")
             return False
 
-
-    # def apply_discounts_pcc_old(self, sess):
-    #     # Скидки int
-    #     # PriceCompareCatalog._15code_optt == self.TmpPrice_1._15code_optt,
-    #     discount_conditions = [
-    #         (PriceCompareCatalog.old_price <= 500, PriceCompareCatalog.old_price * (1 + PriceCompareDiscount.less_500)),
-    #         (PriceCompareCatalog.old_price <= 1000, PriceCompareCatalog.old_price * (1 + PriceCompareDiscount.more_500)),
-    #         (PriceCompareCatalog.old_price <= 5000, PriceCompareCatalog.old_price * (1 + PriceCompareDiscount.more_1000)),
-    #         (PriceCompareCatalog.old_price <= 15000, PriceCompareCatalog.old_price * (1 + PriceCompareDiscount.more_5000)),
-    #         (PriceCompareCatalog.old_price <= 30000, PriceCompareCatalog.old_price * (1 + PriceCompareDiscount.more_15000)),
-    #         (PriceCompareCatalog.old_price > 30000, PriceCompareCatalog.old_price * (1 + PriceCompareDiscount.more_30000)),
-    #     ]
-    #     sess.execute(update(PriceCompareCatalog).where(and_(PriceCompareCatalog.price == 0,
-    #                                                PriceCompareDiscount.suppliers_count.op("~")(r"^\d+$"),
-    #                                                PriceCompareCatalog.suppliers_count == cast(
-    #                                                    PriceCompareDiscount.suppliers_count, Integer))
-    #                                           ).values(price=case(*discount_conditions)))
-    #             # price=PriceCompareCatalog.old_price * (1 + PriceCompareDiscount.discount)))
-    #
-    #     # Скидки вида: >15
-    #     custom_suppliers_counts = sess.execute(select(PriceCompareDiscount).where(
-    #         PriceCompareDiscount.suppliers_count.op("~")("^[><]"))).scalars().all()
-    #     # print(custom_suppliers_counts)
-    #     for csc in custom_suppliers_counts:
-    #         csc_conditions = [
-    #             (PriceCompareCatalog.old_price <= 500, PriceCompareCatalog.old_price * (1 + csc.less_500)),
-    #             (PriceCompareCatalog.old_price <= 1000, PriceCompareCatalog.old_price * (1 + csc.more_500)),
-    #             (PriceCompareCatalog.old_price <= 5000, PriceCompareCatalog.old_price * (1 + csc.more_1000)),
-    #             (PriceCompareCatalog.old_price <= 15000, PriceCompareCatalog.old_price * (1 + csc.more_5000)),
-    #             (PriceCompareCatalog.old_price <= 30000, PriceCompareCatalog.old_price * (1 + csc.more_15000)),
-    #             (PriceCompareCatalog.old_price > 30000, PriceCompareCatalog.old_price * (1 + csc.more_30000)),
-    #         ]
-    #         if '>' in csc.suppliers_count:
-    #             count_filter = int(''.join([i if i.isdigit() else '' for i in csc.suppliers_count]))
-    #             # PriceCompareCatalog._15code_optt == self.TmpPrice_1._15code_optt,
-    #             sess.execute(update(PriceCompareCatalog).where(
-    #                 and_(PriceCompareCatalog.price == 0,
-    #                      PriceCompareCatalog.suppliers_count > count_filter)).values(
-    #                 price=case(*csc_conditions)))
-    #                 # price=(PriceCompareCatalog.old_price * (1 + csc.discount))))
-    #         if '<' in csc.suppliers_count:
-    #             count_filter = int(''.join([i if i.isdigit() else '' for i in csc.suppliers_count]))
-    #             # PriceCompareCatalog._15code_optt == self.TmpPrice_1._15code_optt,
-    #             sess.execute(update(PriceCompareCatalog).where(
-    #                 and_(PriceCompareCatalog.price == 0,
-    #                      PriceCompareCatalog.suppliers_count < count_filter)).values(
-    #                 price=case(*csc_conditions)))
-    #                 # price=(PriceCompareCatalog.old_price * (1 + csc.discount))))
 
     def add_log(self, row_id, price_code, msg, cur_time=None, new_row=False):
         # лог с выводом этапа в таблицу
