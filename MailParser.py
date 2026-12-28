@@ -554,15 +554,20 @@ class MailParserClass(QThread):
                         "count_ord": ["Заказ шт"], "price_ord": ["Цена в заказ"], "code_1c": ["В 1С Код наш"],
                         "article_1c": ["В 1С Артикул наш"], "article": ["Тех. Артикул"], "brand": ["Тех. Производитель"],
                         "count": ["Тех. Кол-во"], "price": ["Тех. Цена"], "name": ["Тех. Наименование"],
-                        "code_optt": ["Код ТутОптТорг"], "our_brand": ["Наш производитель"], "code_09": ["09Код"], }
+                        "code_optt": ["Код ТутОптТорг"], "our_brand": ["Наш производитель"], "code_09": ["09Код"],
+                        "supplier_cost_pct": ["Постоянные издержки поставщика %"], "customer_purchase_cost_pct": ["Издержки покупателя от закупки %"],
+                        "customer_sale_cost_pct": ["Издержки покупателя от продажи %"], "supplier_cost_sum": ["Издержки поставщика ₽"],
+                        "customer_cost_sum": ["Издержки покупателя ₽"], "total_cost_sum": ["Всего издержек ₽"],
+                        "vp_excel": ["ВП"], "profit_after_costs": ["Прибыль после издержек"],
+                        }
 
                 for sheet_name in sheet_names:
                     # self.log.add(LOG_ID, sheet_name)
                     update_catalog(sess, settings_data["orders"], cols, table_class, sheet_name=sheet_name,
-                                   del_table=False, skiprows=3, orders_table=True)
+                                   del_table=False, skiprows=3, orders_table=True, null_value=True)
 
                 # Предложений опт
-                sess.execute(update(Orders).where(and_(Orders.updated_at == None, Orders.code_optt == func.concat(MassOffers.article, MassOffers.brand)))
+                sess.execute(update(Orders).where(and_(Orders.updated_at == None, Orders.code_optt == func.regexp_replace(func.concat(MassOffers.article, MassOffers.brand), r"\W|_", "", 'g')))
                              .values(offers_wh=MassOffers.offers_count))
                 # Отказано шт
                 conditions = [(Orders.auto == Orders.manually, func.greatest(0, Orders.count - Orders.count_ord))]

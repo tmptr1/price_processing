@@ -1990,87 +1990,87 @@ class CatalogUpdate(QThread):
             ex_text = traceback.format_exc()
             self.log.error(LOG_ID, f"vacuum_analyze Error", ex_text)
 
-    def update_orders_table(self):
-        try:
-            with session() as sess:
-                last_update = sess.execute(select(CatalogUpdateTime.updated_at).where(CatalogUpdateTime.catalog_name == 'Заказы')).scalar()
-                now = datetime.datetime.now()
-                # print(last_update)
-                # if now.date() == last_update.date() or now.hour < 11:
-                #     return
-                if now.date() != last_update.date() and now.hour == 11:
-                    pass
-                elif now.date() == last_update.date() and last_update.time().hour < 12 and now.hour > 11:  # 12
-                    sess.query(Orders).where(func.date(Orders.updated_at) == datetime.datetime.now().date()).delete()
-                    # pass
-                else:
-                    return
+    # def update_orders_table(self):
+    #     try:
+    #         with session() as sess:
+    #             last_update = sess.execute(select(CatalogUpdateTime.updated_at).where(CatalogUpdateTime.catalog_name == 'Заказы')).scalar()
+    #             now = datetime.datetime.now()
+    #             # print(last_update)
+    #             # if now.date() == last_update.date() or now.hour < 11:
+    #             #     return
+    #             if now.date() != last_update.date() and now.hour == 11:
+    #                 pass
+    #             elif now.date() == last_update.date() and last_update.time().hour < 12 and now.hour > 11:  # 12
+    #                 sess.query(Orders).where(func.date(Orders.updated_at) == datetime.datetime.now().date()).delete()
+    #                 # pass
+    #             else:
+    #                 return
 
-                self.log.add(LOG_ID, f"Загзузка заказов в БД ...",
-                             f"Загзузка <span style='color:{colors.green_log_color};font-weight:bold;'>заказов</span> в БД ...")
-                start_time = datetime.datetime.now()
-                workbook = openpyxl.load_workbook(filename=settings_data["orders"])
-                lists = workbook.sheetnames
-                sheet_names = []
-                for list_name in lists:
-                    for table_name in workbook[list_name]._tables: #workbook['AvtoTO']._tables:
-                        if str(table_name).startswith('таб'):
-                            # print(list_name, table_name)
-                            sheet_names.append(list_name)
+    #             self.log.add(LOG_ID, f"Загзузка заказов в БД ...",
+    #                          f"Загзузка <span style='color:{colors.green_log_color};font-weight:bold;'>заказов</span> в БД ...")
+    #             start_time = datetime.datetime.now()
+    #             workbook = openpyxl.load_workbook(filename=settings_data["orders"])
+    #             lists = workbook.sheetnames
+    #             sheet_names = []
+    #             for list_name in lists:
+    #                 for table_name in workbook[list_name]._tables: #workbook['AvtoTO']._tables:
+    #                     if str(table_name).startswith('таб'):
+    #                         # print(list_name, table_name)
+    #                         sheet_names.append(list_name)
 
-                # table_name = 'orders'
-                table_class = Orders
-                cols = {"order_time": ["Заказ"], "client": ["Клиент"], "auto": ["Автомат"], "manually": ["В ручную"],
-                        "for_sort": ["Для сортировки"], "key_1_ord": ["Ключ1 в заказ"],
-                        "article_ord": ["Артикул в заказ"],
-                        "brand_ord": ["Производитель в заказ"], "count_ord": ["Заказ шт"],
-                        "price_ord": ["Цена в заказ"],
-                        "code_1c": ["В 1С Код наш"], "article_1c": ["В 1С Артикул наш"], "article": ["Тех. Артикул"],
-                        "brand": ["Тех. Производитель"], "count": ["Тех. Кол-во"], "price": ["Тех. Цена"],
-                        "name": ["Тех. Наименование"], "code_optt": ["Код ТутОптТорг"],
-                        "our_brand": ["Наш производитель"],
-                        "code_09": ["09Код"], }
+    #             # table_name = 'orders'
+    #             table_class = Orders
+    #             cols = {"order_time": ["Заказ"], "client": ["Клиент"], "auto": ["Автомат"], "manually": ["В ручную"],
+    #                     "for_sort": ["Для сортировки"], "key_1_ord": ["Ключ1 в заказ"],
+    #                     "article_ord": ["Артикул в заказ"],
+    #                     "brand_ord": ["Производитель в заказ"], "count_ord": ["Заказ шт"],
+    #                     "price_ord": ["Цена в заказ"],
+    #                     "code_1c": ["В 1С Код наш"], "article_1c": ["В 1С Артикул наш"], "article": ["Тех. Артикул"],
+    #                     "brand": ["Тех. Производитель"], "count": ["Тех. Кол-во"], "price": ["Тех. Цена"],
+    #                     "name": ["Тех. Наименование"], "code_optt": ["Код ТутОптТорг"],
+    #                     "our_brand": ["Наш производитель"],
+    #                     "code_09": ["09Код"], }
 
-                for sheet_name in sheet_names:
-                    # self.log.add(LOG_ID, sheet_name)
-                    update_catalog(sess, settings_data["orders"], cols, table_class, sheet_name=sheet_name,
-                                   del_table=False, skiprows=3, orders_table=True)
+    #             for sheet_name in sheet_names:
+    #                 # self.log.add(LOG_ID, sheet_name)
+    #                 update_catalog(sess, settings_data["orders"], cols, table_class, sheet_name=sheet_name,
+    #                                del_table=False, skiprows=3, orders_table=True)
 
-                # Предложений опт
-                sess.execute(update(Orders).where(and_(Orders.updated_at == None, Orders.code_optt == func.concat(MassOffers.article, MassOffers.brand)))
-                             .values(offers_wh=MassOffers.offers_count))
-                # Отказано шт
-                conditions = [(Orders.auto == Orders.manually, func.greatest(0, Orders.count - Orders.count_ord))]
-                sess.execute(update(Orders).where(Orders.updated_at == None).values(refuse=case(*conditions, else_=0)))
-                # Заявка сумма
-                sess.execute(update(Orders).where(Orders.updated_at == None).values(ord_sum=Orders.count * Orders.price))
-                # Сумма в закупке
-                conditions = [(Orders.count_ord == 0, 0),
-                              (Orders.price_ord == 0, Orders.count_ord * Orders.price)]
-                sess.execute(update(Orders).where(Orders.updated_at == None).values(buy_sum=case(*conditions, else_=Orders.count_ord * Orders.price_ord)))
-                # ВП по подтверждённому
-                sess.execute(update(Orders).where(Orders.updated_at == None).values(vp_accept=(Orders.price - Orders.price_ord) * Orders.count_ord))
-                # Сумма подтверждённого
-                sess.execute(update(Orders).where(Orders.updated_at == None).values(sum_accept=Orders.price_ord * Orders.count_ord))
-                # Тип товара
-                conditions = [(Orders.offers_wh >= 2, 'Опт'),]
-                sess.execute(update(Orders).where(Orders.updated_at == None).values(product_type=case(*conditions, else_='УТ')))
+    #             # Предложений опт
+    #             sess.execute(update(Orders).where(and_(Orders.updated_at == None, Orders.code_optt == func.concat(MassOffers.article, MassOffers.brand)))
+    #                          .values(offers_wh=MassOffers.offers_count))
+    #             # Отказано шт
+    #             conditions = [(Orders.auto == Orders.manually, func.greatest(0, Orders.count - Orders.count_ord))]
+    #             sess.execute(update(Orders).where(Orders.updated_at == None).values(refuse=case(*conditions, else_=0)))
+    #             # Заявка сумма
+    #             sess.execute(update(Orders).where(Orders.updated_at == None).values(ord_sum=Orders.count * Orders.price))
+    #             # Сумма в закупке
+    #             conditions = [(Orders.count_ord == 0, 0),
+    #                           (Orders.price_ord == 0, Orders.count_ord * Orders.price)]
+    #             sess.execute(update(Orders).where(Orders.updated_at == None).values(buy_sum=case(*conditions, else_=Orders.count_ord * Orders.price_ord)))
+    #             # ВП по подтверждённому
+    #             sess.execute(update(Orders).where(Orders.updated_at == None).values(vp_accept=(Orders.price - Orders.price_ord) * Orders.count_ord))
+    #             # Сумма подтверждённого
+    #             sess.execute(update(Orders).where(Orders.updated_at == None).values(sum_accept=Orders.price_ord * Orders.count_ord))
+    #             # Тип товара
+    #             conditions = [(Orders.offers_wh >= 2, 'Опт'),]
+    #             sess.execute(update(Orders).where(Orders.updated_at == None).values(product_type=case(*conditions, else_='УТ')))
 
-                now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                sess.execute(update(Orders).where(Orders.updated_at == None).values(updated_at=now))
+    #             now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    #             sess.execute(update(Orders).where(Orders.updated_at == None).values(updated_at=now))
 
-                sess.query(CatalogUpdateTime).filter(CatalogUpdateTime.catalog_name == 'Заказы').delete()
-                sess.add(CatalogUpdateTime(catalog_name='Заказы', updated_at=datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
-                sess.commit()
-                self.log.add(LOG_ID,
-                             f"Заказы загружены в БД [{str(datetime.datetime.now() - start_time)[:7]}]",
-                             f"<span style='color:{colors.green_log_color};font-weight:bold;'>Заказы</span> загружены в БД "
-                             f"[{str(datetime.datetime.now() - start_time)[:7]}]")
-        except (OperationalError, UnboundExecutionError) as db_ex:
-            raise db_ex
-        except Exception as ex:
-            ex_text = traceback.format_exc()
-            self.log.error(LOG_ID, f"update_orders_table Error", ex_text)
+    #             sess.query(CatalogUpdateTime).filter(CatalogUpdateTime.catalog_name == 'Заказы').delete()
+    #             sess.add(CatalogUpdateTime(catalog_name='Заказы', updated_at=datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+    #             sess.commit()
+    #             self.log.add(LOG_ID,
+    #                          f"Заказы загружены в БД [{str(datetime.datetime.now() - start_time)[:7]}]",
+    #                          f"<span style='color:{colors.green_log_color};font-weight:bold;'>Заказы</span> загружены в БД "
+    #                          f"[{str(datetime.datetime.now() - start_time)[:7]}]")
+    #     except (OperationalError, UnboundExecutionError) as db_ex:
+    #         raise db_ex
+    #     except Exception as ex:
+    #         ex_text = traceback.format_exc()
+    #         self.log.error(LOG_ID, f"update_orders_table Error", ex_text)
 
     def check_prices_update_time(self):
         try:
@@ -3176,7 +3176,7 @@ def update_price_compare_catalog(sess, table):
     sess.execute(req)
 
 
-def update_catalog(ses, path_to_file, cols, table_class, sheet_name=0, del_table=True, skiprows=0, nrows=None, orders_table=False):
+def update_catalog(ses, path_to_file, cols, table_class, sheet_name=0, del_table=True, skiprows=0, nrows=None, orders_table=False, null_value=False):
     '''for varchar(x), real, numeric, integer'''
     table_name = table_class.__tablename__
     con = ses.connection()
@@ -3208,7 +3208,7 @@ def update_catalog(ses, path_to_file, cols, table_class, sheet_name=0, del_table
             df[c] = df[c].apply(lambda x: str(x).replace(' ', ' '))
             df[c] = df[c].apply(lambda x: str(x)[:char_limit] or None)
         else:  # float/int
-            df[c] = df[c].apply(to_float)
+            df[c] = df[c].apply(lambda x: to_float(x, null_value))
             # df[c] = df[c].replace('', 0)
             # df = df[df[c].apply(is_float)]
             # df[c] = np.float64(df[c])
@@ -3222,16 +3222,16 @@ def update_catalog(ses, path_to_file, cols, table_class, sheet_name=0, del_table
         # df['updated_at'] = now
     df.to_sql(name=table_name, con=con, if_exists='append', index=False, index_label=False, chunksize=CHUNKSIZE)
 
-def to_float(x):
+def to_float(x, null_value=False):
     try:
         x = float(str(x).replace(',', '.'))
         if math.isnan(x) or math.isinf(x):
-            return 0
+            return None if null_value else 0
         if 1E+37 < x < 1E-37:  # real
-            return 0
+            return None if null_value else 0
         return x
     except:
-        return 0
+        return None if null_value else 0
 
 
 def get_work_days(dt: datetime.datetime):

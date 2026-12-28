@@ -1959,6 +1959,14 @@ class Orders(Base):
     sum_accept: Mapped[numeric]
     # Тип товара
     product_type: Mapped[str_x(30)]
+    supplier_cost_pct: Mapped[real]
+    customer_purchase_cost_pct: Mapped[real]
+    customer_sale_cost_pct: Mapped[real]
+    supplier_cost_sum: Mapped[numeric]
+    customer_cost_sum: Mapped[numeric]
+    total_cost_sum: Mapped[numeric]
+    vp_excel: Mapped[real]
+    profit_after_costs: Mapped[real]
     updated_at: Mapped[datetime.datetime] = mapped_column(nullable=True)
 
 class CrossBrandTypeMarkupPct(Base):
